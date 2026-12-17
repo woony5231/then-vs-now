@@ -8,10 +8,12 @@ import { YearInput } from './components/YearInput'
 import { usePlayback } from './hooks/usePlayback'
 import { useReducedMotion } from './hooks/useReducedMotion'
 import { buildCards } from './lib/cards'
+import { buildStory } from './lib/story'
 import type { SeriesResponse } from './lib/types'
 
 // 차트 라이브러리(ECharts)는 무거워서 카드가 뜬 뒤에 따로 불러온다
 const HeroChart = lazy(() => import('./components/HeroChart').then((m) => ({ default: m.HeroChart })))
+const StoryViewer = lazy(() => import('./components/StoryViewer').then((m) => ({ default: m.StoryViewer })))
 const RaceBars = lazy(() => import('./components/RaceBars').then((m) => ({ default: m.RaceBars })))
 
 const MIN_YEAR = 1950
@@ -26,6 +28,7 @@ export default function App() {
   const [data, setData] = useState<SeriesResponse | null>(null)
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
   const [year, setYear] = useState<number | null>(yearFromUrl())
+  const [storyOpen, setStoryOpen] = useState(false)
 
   useEffect(() => {
     getSeries()
@@ -71,6 +74,9 @@ export default function App() {
       {built && valid && (
         <main className="board">
           <Timeline from={year!} year={play.year} progress={play.progress} done={play.done} onReplay={play.replay} />
+          <button type="button" className="story-open" onClick={() => setStoryOpen(true)}>
+            인스타용 스토리 만들기
+          </button>
           {hero && (
             <Suspense fallback={<div className="hero-chart hero-wait" />}>
               <HeroChart card={hero} year={play.year} />
@@ -93,6 +99,12 @@ export default function App() {
             </Suspense>
           )}
         </main>
+      )}
+
+      {storyOpen && built && valid && (
+        <Suspense fallback={null}>
+          <StoryViewer slides={buildStory(built.cards, year!)} year={year!} reduced={reduced} onClose={() => setStoryOpen(false)} />
+        </Suspense>
       )}
 
       <footer className="foot">

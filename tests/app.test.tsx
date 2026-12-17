@@ -112,3 +112,16 @@ describe('메인 보드', () => {
     expect(await screen.findByText(/일부 자료를 불러오지 못했어요/)).toBeTruthy()
   })
 })
+
+describe('인스타용 스토리', () => {
+  it('버튼을 누르면 스토리가 열리고 Esc로 닫힌다', async () => {
+    await renderAt('/?y=1985')
+    fireEvent.click(await screen.findByRole('button', { name: '인스타용 스토리 만들기' }))
+    const dlg = await screen.findByRole('dialog', { name: '인스타용 스토리' })
+    expect(within(dlg).getByText('1985년생 당신')).toBeTruthy()
+    fireEvent.click(within(dlg).getByRole('button', { name: '다음 장' }))
+    expect(within(dlg).getByText('그때 짜장면 한 그릇')).toBeTruthy()
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+})

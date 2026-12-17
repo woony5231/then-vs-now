@@ -65,3 +65,27 @@
   .hero-canvas { height: 200px; }
 }
 .hero-wait { height: 290px; }
+
+/* 인스타용 스토리 */
+.story-open { display: block; margin: 18px auto 0; padding: 10px 20px; border-radius: 999px; border: 1px solid var(--line-strong);
+  background: linear-gradient(90deg, rgba(106,125,255,.25), rgba(169,139,255,.25)); cursor: pointer; font-weight: 600; }
+.story-back { position: fixed; inset: 0; z-index: 50; background: rgba(3, 5, 15, 0.82); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.story-wrap { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.phone { position: relative; width: min(340px, 82vw); aspect-ratio: 9 / 16; border-radius: 30px; overflow: hidden;
+  background: radial-gradient(60% 40% at 25% 25%, rgba(91,60,255,.3), transparent 70%), radial-gradient(50% 35% at 80% 80%, rgba(0,212,255,.15), transparent 70%), #070a1a;
+  border: 1px solid var(--line); }
+.story-bars { position: absolute; top: 14px; left: 14px; right: 14px; display: flex; gap: 4px; z-index: 2; }
+.story-bars div { flex: 1; height: 3px; background: rgba(255,255,255,.22); border-radius: 2px; overflow: hidden; }
+.story-bars i { display: block; height: 100%; background: #fff; }
+.slide { position: absolute; inset: 0; padding: 70px 26px 60px; display: flex; flex-direction: column; justify-content: center; animation: fade-in .6s var(--ease) both; }
+@keyframes fade-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.slide .kicker { margin: 0; color: var(--quiet); font-size: 15px; }
+.slide .big { margin: 8px 0; font-size: clamp(38px, 12vw, 54px); font-weight: 700; line-height: 1.1; }
+.slide .body { margin: 0; color: #c9d0f5; font-size: 16px; line-height: 1.6; }
+.tap { position: absolute; top: 0; bottom: 0; width: 50%; background: transparent; border: 0; cursor: pointer; z-index: 3; }
+.tap.left { left: 0; } .tap.right { right: 0; }
+.phone-foot { position: absolute; left: 26px; bottom: 18px; margin: 0; font-size: 12px; color: var(--faint); }
+.story-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.story-actions button { padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--glass); cursor: pointer; }
+.story-msg { margin: 0; max-width: 340px; text-align: center; color: var(--quiet); font-size: 13px; }
+@media (prefers-reduced-motion: reduce) { .slide { animation: none; } }
