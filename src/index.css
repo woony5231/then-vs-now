@@ -1,0 +1,71 @@
+/* 우주 테마: 어두운 남색 배경 + 멈춘 성운. 깜빡이는 반복 효과는 쓰지 않는다 */
+:root {
+  --bg: #070a1a;
+  --bg-2: #0d1230;
+  --glass: rgba(255, 255, 255, 0.07);
+  --glass-strong: rgba(255, 255, 255, 0.12);
+  --line: rgba(255, 255, 255, 0.14);
+  --line-strong: rgba(255, 255, 255, 0.28);
+  --ink: #e8ecff;
+  --quiet: #9aa4d0;
+  --faint: #6f79a6;
+  --accent: #a98bff;
+  --accent-2: #6a7dff;
+  --people: #7aa7f7;
+  --place: #4fd1c5;
+  --org: #e9c46a;
+  --work: #f4a261;
+  --maker: #b39dff;
+  --danger-bg: rgba(255, 99, 99, 0.16);
+  --danger-ink: #ffc2c2;
+  --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  color-scheme: dark;
+  font-family: 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+}
+
+body {
+  background:
+    radial-gradient(35% 30% at 20% 25%, rgba(91, 60, 255, 0.22), transparent 70%),
+    radial-gradient(30% 28% at 85% 20%, rgba(0, 212, 255, 0.14), transparent 70%),
+    radial-gradient(40% 35% at 60% 95%, rgba(255, 79, 216, 0.13), transparent 70%),
+    var(--bg);
+  background-attachment: fixed;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+a {
+  color: #b9c6ff;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
