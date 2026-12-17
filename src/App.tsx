@@ -1,7 +1,103 @@
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import './App.css'
+import { getSeries } from './api/client'
+import { StarField } from './components/StarField'
+import { StatCard } from './components/StatCard'
+import { Timeline } from './components/Timeline'
+import { YearInput } from './components/YearInput'
+import { usePlayback } from './hooks/usePlayback'
+import { useReducedMotion } from './hooks/useReducedMotion'
+import { buildCards } from './lib/cards'
+import type { SeriesResponse } from './lib/types'
+
+// 차트 라이브러리(ECharts)는 무거워서 카드가 뜬 뒤에 따로 불러온다
+const HeroChart = lazy(() => import('./components/HeroChart').then((m) => ({ default: m.HeroChart })))
+const RaceBars = lazy(() => import('./components/RaceBars').then((m) => ({ default: m.RaceBars })))
+
+const MIN_YEAR = 1950
+
+function yearFromUrl(): number | null {
+  const y = new URLSearchParams(window.location.search).get('y')
+  return y && /^\d{4}$/.test(y) ? Number(y) : null
+}
+
 export default function App() {
+  const reduced = useReducedMotion()
+  const [data, setData] = useState<SeriesResponse | null>(null)
+  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
+  const [year, setYear] = useState<number | null>(yearFromUrl())
+
+  useEffect(() => {
+    getSeries()
+      .then((d) => {
+        setData(d)
+        setStatus('ready')
+      })
+      .catch(() => setStatus('error'))
+  }, [])
+
+  const maxYear = data?.maxYear ?? new Date().getFullYear() - 1
+  const valid = year !== null && year >= MIN_YEAR && year <= maxYear
+  const built = useMemo(
+    () => (data && valid ? buildCards(data.bundle, year!, data.maxYear) : null),
+    [data, valid, year],
+  )
+  const play = usePlayback(valid ? year! : maxYear, maxYear, reduced)
+
+  const pick = (y: number) => {
+    setYear(y)
+    const u = new URL(window.location.href)
+    u.searchParams.set('y', String(y))
+    window.history.replaceState(null, '', u)
+  }
+
+  const hero = built?.cards.find((c) => c.id === 'births') ?? built?.cards.find((c) => c.id === 'population')
+  const badYear = year !== null && !valid
+
   return (
-    <main className="app">
-      <h1>그때 vs 지금</h1>
-    </main>
+    <div className="app">
+      <StarField reducedMotion={reduced} />
+      <header className="top">
+        <h1>그때 vs 지금</h1>
+        <p className="lead">태어난 해를 넣으면, 그해와 지금을 숫자로 비교해 드려요</p>
+        <YearInput min={MIN_YEAR} max={maxYear} value={valid ? year : null} onPick={pick} />
+        {badYear && <p className="notice">{MIN_YEAR}년부터 {maxYear}년 사이로 입력해 주세요</p>}
+      </header>
+
+      {status === 'loading' && valid && <p className="notice">통계를 불러오고 있어요…</p>}
+      {status === 'error' && <p className="notice">통계를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.</p>}
+      {data && data.failed.length > 0 && <p className="notice">일부 자료를 불러오지 못했어요. 나머지 카드만 보여 드려요.</p>}
+
+      {built && valid && (
+        <main className="board">
+          <Timeline from={year!} year={play.year} progress={play.progress} done={play.done} onReplay={play.replay} />
+          {hero && (
+            <Suspense fallback={<div className="hero-chart hero-wait" />}>
+              <HeroChart card={hero} year={play.year} />
+            </Suspense>
+          )}
+          <div className="cards">
+            {built.cards.map((c, i) => (
+              <StatCard key={`${year}-${c.id}`} card={c} year={play.year} order={i} />
+            ))}
+          </div>
+          {built.missing.length > 0 && (
+            <p className="missing">
+              {year}년에는 자료가 없는 카드:{' '}
+              {built.missing.map((m) => (m.from ? `${m.label}(${m.from}년부터)` : m.label)).join(', ')}
+            </p>
+          )}
+          {play.done && (
+            <Suspense fallback={null}>
+              <RaceBars cards={built.cards} reduced={reduced} />
+            </Suspense>
+          )}
+        </main>
+      )}
+
+      <footer className="foot">
+        자료: 통계청 KOSIS(국가통계포털), 한국은행 ECOS, 최저임금위원회, 국토교통부, 한국소비자원 참가격 · 짜장면 값은 물가지수로 계산한 추정값이에요
+      </footer>
+    </div>
   )
 }
