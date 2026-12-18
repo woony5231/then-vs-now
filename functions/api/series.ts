@@ -40,11 +40,21 @@ async function ecos(ctx: Ctx, path: string, pick: { item1: string; item2?: strin
   return parseEcos(JSON.parse(text), pick, cycle)
 }
 
-/** 품목별 소비자물가지수(전국) 한 품목 */
-async function itemIndex(ctx: Ctx, code: string, maxYear: number): Promise<Series> {
-  const rows = await kosis(ctx, 'DT_1J22112', { objL1: 'T10', objL2: code }, 1965, maxYear)
-  return parseKosis(rows, () => true)
+/** 품목별 소비자물가지수(전국) 한 품목. 같은 표를 한꺼번에 부르지 않게 하나씩 차례로 부른다 */
+function itemIndexer(ctx: Ctx, maxYear: number) {
+  let queue: Promise<unknown> = Promise.resolve()
+  return (code: string): Promise<Series> => {
+    const run = queue.then(async () => {
+      const rows = await kosis(ctx, 'DT_1J22112', { objL1: 'T10', objL2: code }, 1965, maxYear)
+      return parseKosis(rows, () => true)
+    })
+    queue = run.catch(() => undefined)
+    return run
+  }
 }
+
+/** 오류를 화면에 보여도 안전한 짧은 이유로 (주소·키 없이) */
+const reason = (e: unknown) => (e instanceof Error ? e.message.split(':')[0].slice(0, 60) : '알 수 없음')
 
 /** 물가지수 × 기준 가격으로 계산한 카드 */
 const ESTIMATES = new Set(['jjajang', 'ramen', 'bus', 'movie'])
@@ -54,6 +64,8 @@ export const onRequestGet = async (ctx: Ctx) => {
   const maxYear = lastFullYear()
   const bundle: Record<string, Entry> = {}
   const failed: string[] = []
+  const errors: Record<string, string> = {}
+  const itemIndex = itemIndexer(ctx, maxYear)
 
   const jobs: [string[], () => Promise<Record<string, Series>>][] = [
     [['births', 'lifeExp', 'tfr', 'marriages', 'divorces'], async () => {
@@ -89,10 +101,10 @@ export const onRequestGet = async (ctx: Ctx) => {
       const rows = await kosis(ctx, 'DT_1J22112', { objL1: 'T11', objL2: 'F01K01119' }, 1975, maxYear)
       return { jjajang: priceFromIndex(parseKosis(rows, () => true), anchor) }
     }],
-    [['ramen'], async () => ({ ramen: priceFromIndex(await itemIndex(ctx, 'B01A01110', maxYear), anchors.ramen) })],
-    [['soju'], async () => ({ soju: await itemIndex(ctx, 'B01B01101', maxYear) })],
-    [['bus'], async () => ({ bus: priceFromIndex(await itemIndex(ctx, 'E01G03201', maxYear), anchors.bus) })],
-    [['movie'], async () => ({ movie: priceFromIndex(await itemIndex(ctx, 'F02I04201', maxYear), anchors.movie) })],
+    [['ramen'], async () => ({ ramen: priceFromIndex(await itemIndex('B01A01110'), anchors.ramen) })],
+    [['soju'], async () => ({ soju: await itemIndex('B01B01101') })],
+    [['bus'], async () => ({ bus: priceFromIndex(await itemIndex('E01G03201'), anchors.bus) })],
+    [['movie'], async () => ({ movie: priceFromIndex(await itemIndex('F02I04201'), anchors.movie) })],
     [['usd'], async () => ({ usd: await ecos(ctx, `731Y004/A/1960/${maxYear}/0000001/0000100`, { item1: '0000001', item2: '0000100' }) })],
     [['gni'], async () => ({ gni: await ecos(ctx, `200Y101/A/1953/${maxYear}/10106`, { item1: '10106' }) })],
     [['apt'], async () => {
@@ -105,13 +117,14 @@ export const onRequestGet = async (ctx: Ctx) => {
   results.forEach((r, i) => {
     const ids = jobs[i][0]
     if (r.status === 'rejected') {
-      console.error('series job failed:', ids.join(','), r.reason instanceof Error ? r.reason.message.split(':')[0] : '')
+      console.error('series job failed:', ids.join(','), reason(r.reason))
       failed.push(...ids)
+      for (const id of ids) errors[id] = reason(r.reason)
       return
     }
     for (const id of ids) {
       const s = upTo(r.value[id] ?? {}, maxYear)
-      if (Object.keys(s).length === 0) { failed.push(id); continue }
+      if (Object.keys(s).length === 0) { failed.push(id); errors[id] = '자료 없음'; continue }
       bundle[id] = { series: s, source: SOURCES[id as keyof typeof SOURCES], ...(ESTIMATES.has(id) ? { estimate: true } : {}) }
     }
   })
@@ -119,5 +132,5 @@ export const onRequestGet = async (ctx: Ctx) => {
   bundle.minWage = { series: upTo(minWage.values, maxYear), source: minWage.source }
   bundle.cars = { series: upTo(cars.values, maxYear), source: cars.source }
 
-  return jsonResponse({ bundle, failed, maxYear }, 200, failed.length ? 0 : 3600)
+  return jsonResponse({ bundle, failed, errors, maxYear }, 200, failed.length ? 0 : 3600)
 }

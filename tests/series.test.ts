@@ -114,6 +114,7 @@ describe('/api/series', () => {
     fetchMock.mockImplementation(async (url: string) => respond(url, true))
     const body = await (await onRequestGet(ctx())).json()
     expect(body.failed).toEqual(['usd', 'gni', 'apt'])
+    expect(body.errors.usd).toBe('http 503')
     expect(body.bundle.births).toBeDefined()
     expect(body.bundle.usd).toBeUndefined()
   })
@@ -125,6 +126,7 @@ describe('/api/series', () => {
     const body = await (await onRequestGet(c)).json()
     await Promise.all(c.pending)
     expect(body.failed).toContain('cpi')
+    expect(body.errors.cpi).toBe('KOSIS 오류 31')
     expect([...cache.store.keys()].some((k) => k.includes('DT_1J22003'))).toBe(false)
   })
 
@@ -138,6 +140,24 @@ describe('/api/series', () => {
       expect(k).not.toContain(KOSIS_KEY)
       expect(k).not.toContain(ECOS_KEY)
     }
+  })
+
+  it('품목 물가는 하나씩 차례로 부르고, 하나가 실패해도 나머지는 받는다', async () => {
+    let open = 0
+    let most = 0
+    fetchMock.mockImplementation(async (url: string) => {
+      const item = new URL(url).searchParams.get('objL2') ?? ''
+      if (!item.startsWith('B01') && !item.startsWith('E01') && !item.startsWith('F02')) return respond(url)
+      open++
+      most = Math.max(most, open)
+      await Promise.resolve()
+      open--
+      return item === 'B01B01101' ? new Response('{"err":"20","errMsg":"x"}') : respond(url)
+    })
+    const body = await (await onRequestGet(ctx())).json()
+    expect(most).toBe(1)
+    expect(body.errors.soju).toBe('KOSIS 오류 20')
+    expect(body.bundle.bus.series['2025']).toBe(1500)
   })
 
   it('두 번째 호출은 캐시를 쓴다', async () => {

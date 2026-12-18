@@ -12,6 +12,6 @@ export type SeriesEntry = { series: Series; source: Source; estimate?: boolean }
 
 export type SeriesBundle = Partial<Record<CardId, SeriesEntry>>
 
-export type SeriesResponse = { bundle: SeriesBundle; failed: CardId[]; maxYear: number }
+export type SeriesResponse = { bundle: SeriesBundle; failed: CardId[]; errors?: Partial<Record<CardId, string>>; maxYear: number }
 
 export type Change = { ratio: number; diffPct: number; kind: 'up' | 'down' | 'same' }
