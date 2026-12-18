@@ -96,3 +96,27 @@ describe('formatValue 2차', () => {
     expect(formatValue('deposit', 2.71)).toBe('271만 원')
   })
 })
+
+describe('동갑 카드', () => {
+  const b3: SeriesBundle = {
+    births: { series: { '1985': 655489, '2010': 470171 }, source: src },
+    peers: { series: { '1985': 649453, '2010': 473708 }, source: src, asOf: 2025 },
+  }
+  it('그해 출생아 → 지금 같은 나이 인구, 사이는 고르게 잇는다', () => {
+    const peers = buildCards(b3, 1985, 2025).cards.find((c) => c.id === 'peers')!
+    expect(peers.kind).toBe('pictogram')
+    expect(peers.nowYear).toBe(2025)
+    expect(peers.values[0]).toBe(655489)
+    expect(peers.values.at(-1)).toBe(649453)
+    expect(peers.values).toHaveLength(41)
+    expect(peers.change.kind).toBe('same') // 1% 차이
+  })
+  it('지금이 더 많으면(이민·귀화) 아이콘 대신 꺾은선', () => {
+    const peers = buildCards({ ...b3, peers: { ...b3.peers!, series: { '2010': 520000 } } }, 2010, 2025).cards.find((c) => c.id === 'peers')!
+    expect(peers.kind).toBe('spark')
+  })
+  it('출생아 자료가 없는 해는 빠진 카드로', () => {
+    const { missing } = buildCards({ ...b3, peers: { ...b3.peers!, series: { '1965': 800000 } } }, 1965, 2025)
+    expect(missing.find((m) => m.id === 'peers')?.from).toBe(1985)
+  })
+})

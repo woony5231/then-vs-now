@@ -62,6 +62,10 @@ function respond(url: string, failEcos = false): Response {
   }
   const tbl = u.searchParams.get('tblId')
   const item = u.searchParams.get('objL2')
+  if (tbl === 'DT_1B04006') {
+    expect(u.searchParams.get('prdSe')).toBe('M')
+    expect(u.searchParams.get('endPrdDe')).toBe('202512')
+  }
   if (tbl === 'DT_1J22112' && u.searchParams.get('objL1') === 'T10') return new Response(fixtureText(`kosis-${tbl}-${item}.json`))
   return new Response(fixtureText(`kosis-${tbl}.json`))
 }
@@ -83,14 +87,14 @@ afterEach(() => {
 })
 
 describe('/api/series', () => {
-  it('카드 자료 21개를 한 번에 돌려준다', async () => {
+  it('카드 자료 22개를 한 번에 돌려준다', async () => {
     const res = await onRequestGet(ctx())
     const body = await res.json()
     expect(body.maxYear).toBe(2025)
     expect(body.failed).toEqual([])
     expect(Object.keys(body.bundle).sort()).toEqual(
       ['apt', 'births', 'bus', 'cars', 'cpi', 'deposit', 'divorces', 'elderly', 'firstMarriage', 'firstMarriageW', 'gni', 'jjajang', 'lifeExp',
-        'marriages', 'minWage', 'movie', 'population', 'ramen', 'soju', 'tfr', 'usd'],
+        'marriages', 'minWage', 'movie', 'peers', 'population', 'ramen', 'soju', 'tfr', 'usd'],
     )
     expect(body.bundle.births.series['1985']).toBe(655489)
     expect(body.bundle.usd.series['1985']).toBe(870.02)
@@ -108,6 +112,12 @@ describe('/api/series', () => {
     expect([bundle.ramen.estimate, bundle.bus.estimate, bundle.movie.estimate, bundle.soju.estimate]).toEqual([true, true, true, undefined])
     expect(bundle.divorces.series['1985']).toBe(38187)
     expect(bundle.gni.series['1985']).toBe(216.5)
+    // 동갑: 2025년 12월 만 35세 = 1990년생. 2024년 12월 자료가 아니라 가장 최근 12월을 쓴다
+    expect(bundle.peers.asOf).toBe(2025)
+    expect(bundle.peers.series['1990']).toBe(638635)
+    expect(bundle.peers.series['1985']).toBe(649453)
+    expect(bundle.peers.series['2025']).toBe(252212)
+    expect(Object.keys(bundle.peers.series).sort()).toEqual(['1970', '1985', '1990', '2025']) // 계·100세 이상은 뺌
     expect(bundle.deposit.series).toEqual({ '1996': 10.84, '2000': 7.08, '2025': 2.71 })
     expect(bundle.apt.series).toEqual({ '1986': 10, '2025': 100 }) // 연평균, 12달 안 찬 해는 뺌
   })

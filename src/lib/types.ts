@@ -4,11 +4,11 @@ export type Series = Record<string, number>
 export type CardId =
   | 'births' | 'lifeExp' | 'tfr' | 'marriages' | 'population' | 'elderly'
   | 'firstMarriage' | 'firstMarriageW' | 'cpi' | 'usd' | 'minWage' | 'cars' | 'jjajang'
-  | 'ramen' | 'soju' | 'bus' | 'movie' | 'divorces' | 'gni' | 'apt' | 'deposit'
+  | 'ramen' | 'soju' | 'bus' | 'movie' | 'divorces' | 'gni' | 'apt' | 'deposit' | 'peers'
 
 export type Source = { name: string; url: string }
 
-export type SeriesEntry = { series: Series; source: Source; estimate?: boolean }
+export type SeriesEntry = { series: Series; source: Source; estimate?: boolean; asOf?: number }
 
 export type SeriesBundle = Partial<Record<CardId, SeriesEntry>>
 

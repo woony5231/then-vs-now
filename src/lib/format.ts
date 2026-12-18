@@ -22,7 +22,8 @@ function eok(v: number): string {
 
 export function formatValue(id: string, v: number): string {
   switch (id) {
-    case 'births': return `${manCheon(v)} 명`
+    case 'births':
+    case 'peers': return `${manCheon(v)} 명`
     case 'marriages': return `${manCheon(v)} 건`
     case 'population': return `${n0(v / 10000)}만 명`
     case 'lifeExp':

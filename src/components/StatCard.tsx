@@ -5,7 +5,7 @@ import { Gauge } from './charts/Gauge'
 import { Pictogram } from './charts/Pictogram'
 import { Sparkline } from './charts/Sparkline'
 
-const UNIT: Record<string, string> = { births: '명', tfr: '명', marriages: '쌍' }
+const UNIT: Record<string, string> = { births: '명', tfr: '명', marriages: '쌍', peers: '명' }
 
 export function StatCard({ card, year, order }: { card: Card; year: number; order: number }) {
   const i = indexAt(card, year)

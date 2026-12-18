@@ -26,6 +26,7 @@ export const CARD_DEFS: Def[] = [
   { id: 'cpi', label: '그해 1만 원은 지금', color: '#e9c46a', kind: 'spark', group: 'money', base: 10000 },
   { id: 'usd', label: '1달러는 몇 원', color: '#e9c46a', kind: 'spark', group: 'money' },
   { id: 'births', label: '그해 태어난 아기', color: '#7aa7f7', kind: 'pictogram', group: 'people' },
+  { id: 'peers', label: '나와 같은 해 태어난 사람 (지금은)', color: '#7aa7f7', kind: 'pictogram', group: 'people' },
   { id: 'population', label: '총인구', color: '#7aa7f7', kind: 'spark', group: 'people' },
   { id: 'tfr', label: '합계출산율', color: '#7aa7f7', kind: 'pictogram', group: 'people' },
   { id: 'marriages', label: '혼인 건수', color: '#f78fb3', kind: 'pictogram', group: 'people' },
@@ -85,6 +86,12 @@ export function buildCards(bundle: SeriesBundle, thenYear: number, maxYear: numb
       missing.push({ id: d.id, label: d.label, group: d.group, from: null })
       continue
     }
+    if (d.id === 'peers') {
+      const card = peersCard(d, bundle, thenYear)
+      if (card) cards.push(card)
+      else missing.push({ id: d.id, label: d.label, group: d.group, from: firstYear(bundle.births?.series ?? {}) })
+      continue
+    }
     const s = entry.series
     const nowYear = latestYear(s, maxYear)
     if (valueAt(s, thenYear) === null || nowYear === null || nowYear < thenYear) {
@@ -106,6 +113,28 @@ export function buildCards(bundle: SeriesBundle, thenYear: number, maxYear: numb
     })
   }
   return { cards, missing }
+}
+
+/**
+ * 동갑 카드: 그해 출생아 수 → 지금 같은 나이 주민등록인구.
+ * 해마다 값이 있는 자료가 아니라서 두 값 사이를 고르게 이어 재생에 맞춘다.
+ * 차이에는 사망뿐 아니라 이민·귀화도 섞여 있다.
+ */
+function peersCard(d: Def, bundle: SeriesBundle, thenYear: number): Card | null {
+  const peers = bundle.peers
+  const born = bundle.births ? valueAt(bundle.births.series, thenYear) : null
+  const now = peers ? valueAt(peers.series, thenYear) : null
+  const asOf = peers?.asOf
+  if (!peers || born === null || now === null || !asOf || asOf <= thenYear) return null
+  const n = asOf - thenYear
+  const years = Array.from({ length: n + 1 }, (_, i) => thenYear + i)
+  const values = years.map((_, i) => born + ((now - born) * i) / n)
+  const change = compare(born, now)
+  const kind: CardKind = change.kind === 'up' ? 'spark' : 'pictogram'
+  return {
+    id: d.id, label: d.label, color: d.color, kind, group: d.group,
+    thenYear, nowYear: asOf, years, values, change, source: peers.source, estimate: false,
+  }
 }
 
 /** 재생 진행(0~1)일 때 이 카드가 보여줄 위치(0..values.length-1). 카드의 마지막 해에서 멈춘다 */

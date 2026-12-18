@@ -7,7 +7,7 @@ import { cachedText, jsonResponse, lastFullYear, type Ctx } from '../_shared/htt
 import { parseEcos, parseKosis, readKosisBody, type KosisRow, type Series } from '../_shared/parse'
 import { priceFromIndex, SOURCES, upTo, yearlyAverage } from '../_shared/sources'
 
-type Entry = { series: Series; source: { name: string; url: string }; estimate?: boolean }
+type Entry = { series: Series; source: { name: string; url: string }; estimate?: boolean; asOf?: number }
 
 const KOSIS = 'https://kosis.kr/openapi/Param/statisticsParameterData.do'
 
@@ -75,6 +75,25 @@ async function withSnapshot(key: SnapKey, run: () => Promise<Series>, used: stri
   }
 }
 
+/**
+ * 동갑 인구: 1세별 주민등록인구(월별)의 가장 최근 12월 자료 → { 태어난 해: 지금 인원 }.
+ * 12월 말 만 나이 N세 = 그해 − N년생. 100세 이상 묶음은 뺀다.
+ */
+export function peersFromRows(rows: KosisRow[]): { series: Series; asOf: number } | null {
+  const decs = rows.filter((r) => /^\d{4}12$/.test(r.PRD_DE ?? '') && r.ITM_ID === 'T2')
+  if (decs.length === 0) return null
+  const month = decs.map((r) => r.PRD_DE as string).sort().at(-1) as string
+  const asOf = Number(month.slice(0, 4))
+  const series: Series = {}
+  for (const r of decs) {
+    if (r.PRD_DE !== month) continue
+    const m = /^(\d+)세$/.exec(r.C2_NM ?? '')
+    const v = Number(String(r.DT ?? '').replace(/,/g, ''))
+    if (m && Number.isFinite(v)) series[String(asOf - Number(m[1]))] = v
+  }
+  return Object.keys(series).length ? { series, asOf } : null
+}
+
 /** 물가지수 × 기준 가격으로 계산한 카드 */
 const ESTIMATES = new Set(['jjajang', 'ramen', 'bus', 'movie'])
 
@@ -86,6 +105,7 @@ export const onRequestGet = async (ctx: Ctx) => {
   const errors: Record<string, string> = {}
   const itemIndex = itemIndexer(ctx, maxYear)
   const fromSnapshot: string[] = []
+  let peersAsOf: number | undefined
   const idx = (key: SnapKey, run: () => Promise<Series>) => withSnapshot(key, run, fromSnapshot)
 
   const jobs: [string[], () => Promise<Record<string, Series>>][] = [
@@ -127,6 +147,13 @@ export const onRequestGet = async (ctx: Ctx) => {
     [['bus'], async () => ({ bus: priceFromIndex(await idx('bus', () => itemIndex('E01G03201')), anchors.bus) })],
     [['movie'], async () => ({ movie: priceFromIndex(await idx('movie', () => itemIndex('F02I04201')), anchors.movie) })],
     [['usd'], async () => ({ usd: await ecos(ctx, `731Y004/A/1960/${maxYear}/0000001/0000100`, { item1: '0000001', item2: '0000100' }) })],
+    [['peers'], async () => {
+      const rows = await kosis(ctx, 'DT_1B04006', { objL1: '00', objL2: 'ALL', prdSe: 'M' }, (maxYear - 1) * 100 + 12, maxYear * 100 + 12)
+      const p = peersFromRows(rows)
+      if (!p) throw new Error('동갑 인구 자료 없음')
+      peersAsOf = p.asOf
+      return { peers: p.series }
+    }],
     [['deposit'], async () => ({ deposit: await ecos(ctx, `121Y002/A/1996/${maxYear}/BEABAA211`, { item1: 'BEABAA211' }) })],
     [['gni'], async () => ({ gni: await ecos(ctx, `200Y101/A/1953/${maxYear}/10106`, { item1: '10106' }) })],
     [['apt'], async () => {
@@ -147,7 +174,7 @@ export const onRequestGet = async (ctx: Ctx) => {
     for (const id of ids) {
       const s = upTo(r.value[id] ?? {}, maxYear)
       if (Object.keys(s).length === 0) { failed.push(id); errors[id] = '자료 없음'; continue }
-      bundle[id] = { series: s, source: SOURCES[id as keyof typeof SOURCES], ...(ESTIMATES.has(id) ? { estimate: true } : {}) }
+      bundle[id] = { series: s, source: SOURCES[id as keyof typeof SOURCES], ...(ESTIMATES.has(id) ? { estimate: true } : {}), ...(id === 'peers' && peersAsOf ? { asOf: peersAsOf } : {}) }
     }
   })
 
