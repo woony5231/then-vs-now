@@ -18,6 +18,8 @@ const data: SeriesResponse = {
     firstMarriage: { series: { '1990': 27.79, '2025': 33.85 }, source: src },
     firstMarriageW: { series: { '1990': 24.78, '2025': 31.62 }, source: src },
     jjajang: { series: { '1985': 723, '2025': 7500 }, source: src, estimate: true },
+    soju: { series: { '1985': 21.801, '2025': 108.48 }, source: src },
+    bus: { series: { '1985': 134, '2025': 1500 }, source: src, estimate: true },
   },
 }
 
@@ -44,6 +46,25 @@ async function renderAt(path: string) {
   const { default: App } = await import('../src/App')
   render(<App />)
 }
+
+describe('묶음 탭', () => {
+  it('전체가 기본이고, 생활을 누르면 생활 카드만 남는다', async () => {
+    await renderAt('/?y=1985')
+    await screen.findByRole('article', { name: '그해 1만 원은 지금' })
+    expect(screen.getByRole('tab', { name: '전체' }).getAttribute('aria-selected')).toBe('true')
+    fireEvent.click(screen.getByRole('tab', { name: '생활' }))
+    expect(screen.getByRole('tab', { name: '생활' }).getAttribute('aria-selected')).toBe('true')
+    expect(screen.getByRole('article', { name: '시내버스 요금' })).toBeTruthy()
+    expect(screen.getByRole('article', { name: '자동차 등록 대수' })).toBeTruthy()
+    expect(screen.queryByRole('article', { name: '그해 1만 원은 지금' })).toBeNull()
+  })
+  it('소주는 그해 1천 원 기준으로 보여준다', async () => {
+    await renderAt('/?y=1985')
+    const soju = await screen.findByRole('article', { name: '소주값 (그해 1천 원이면)' })
+    expect(within(soju).getByText('1985년 1천 원')).toBeTruthy()
+    expect(within(soju).getByText('약 4,980원')).toBeTruthy()
+  })
+})
 
 describe('메인 보드', () => {
   it('?y=1985 → 카드와 변화가 보인다 (동작 줄이기면 바로 끝값)', async () => {

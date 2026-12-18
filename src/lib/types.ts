@@ -4,6 +4,7 @@ export type Series = Record<string, number>
 export type CardId =
   | 'births' | 'lifeExp' | 'tfr' | 'marriages' | 'population' | 'elderly'
   | 'firstMarriage' | 'firstMarriageW' | 'cpi' | 'usd' | 'minWage' | 'cars' | 'jjajang'
+  | 'ramen' | 'soju' | 'bus' | 'movie' | 'divorces' | 'gni' | 'apt'
 
 export type Source = { name: string; url: string }
 

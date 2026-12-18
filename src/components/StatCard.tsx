@@ -15,7 +15,7 @@ export function StatCard({ card, year, order }: { card: Card; year: number; orde
   const ch = compare(v0, v)
   const fmt = (x: number) => formatValue(card.id, x)
   const now = card.id === 'firstMarriage' && card.values2 ? `${v.toFixed(1)}·${card.values2[i].toFixed(1)}세` : fmt(v)
-  const then = card.id === 'cpi' ? '1만 원' : card.id === 'firstMarriage' && card.values2 ? `${v0.toFixed(1)}·${card.values2[0].toFixed(1)}세` : fmt(v0)
+  const then = card.id === 'cpi' ? '1만 원' : card.id === 'soju' ? '1천 원' : card.id === 'firstMarriage' && card.values2 ? `${v0.toFixed(1)}·${card.values2[0].toFixed(1)}세` : fmt(v0)
 
   return (
     <article className="card" style={{ animationDelay: `${order * 0.08}s` }} aria-label={card.label}>

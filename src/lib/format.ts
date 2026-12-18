@@ -11,6 +11,15 @@ function manCheon(v: number): string {
   return cheon ? `${man.toLocaleString('ko-KR')}만 ${cheon}천` : `${man.toLocaleString('ko-KR')}만`
 }
 
+/** 1억 → '1억 원', 7억 3천만 → '약 7억 3천만 원' */
+function eok(v: number): string {
+  const r = Math.round(v / 10_000_000) * 10_000_000
+  const e = Math.floor(r / 100_000_000)
+  const c = Math.round((r % 100_000_000) / 10_000_000)
+  const head = e && c ? `${e.toLocaleString('ko-KR')}억 ${c}천만` : e ? `${e.toLocaleString('ko-KR')}억` : `${c}천만`
+  return `${r === v ? '' : '약 '}${head} 원`
+}
+
 export function formatValue(id: string, v: number): string {
   switch (id) {
     case 'births': return `${manCheon(v)} 명`
@@ -26,6 +35,13 @@ export function formatValue(id: string, v: number): string {
     case 'jjajang': return `약 ${n0(Math.round(v / 10) * 10)}원`
     case 'cars': return `${n0(v)}만 대`
     case 'cpi': return `${n0(Math.round(v / 100) * 100)}원`
+    case 'ramen':
+    case 'bus':
+    case 'soju': return `약 ${n0(Math.round(v / 10) * 10)}원`
+    case 'movie': return `약 ${n0(Math.round(v / 100) * 100)}원`
+    case 'divorces': return `${manCheon(v)} 건`
+    case 'gni': return `${n0(v)}만 원`
+    case 'apt': return eok(v)
     default: return n0(v)
   }
 }

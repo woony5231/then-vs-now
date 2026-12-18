@@ -24,7 +24,7 @@ export function RaceBars({ cards, reduced }: { cards: Card[]; reduced: boolean }
       animationEasing: 'cubicOut',
       grid: { left: 130, right: 90, top: 4, bottom: 4 },
       xAxis: { type: 'value', show: false },
-      yAxis: { type: 'category', data: rows.map((r) => r.c.label), axisLine: { show: false }, axisTick: { show: false },
+      yAxis: { type: 'category', data: rows.map((r) => r.c.label.replace(/ \(.*\)$/, '')), axisLine: { show: false }, axisTick: { show: false },
         axisLabel: { color: '#c9d0f5', fontSize: 12 } },
       series: [{
         type: 'bar', barWidth: 14,

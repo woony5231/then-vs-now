@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildCards, indexAt } from '../src/lib/cards'
+import { formatValue } from '../src/lib/format'
 import { ease, yearAt } from '../src/lib/playback'
 import type { SeriesBundle } from '../src/lib/types'
 
@@ -17,7 +18,7 @@ const bundle: SeriesBundle = {
 describe('buildCards', () => {
   it('자료가 있는 카드만 만들고, 없는 카드는 시작 연도와 함께 알린다', () => {
     const { cards, missing } = buildCards(bundle, 1985, 2025)
-    expect(cards.map((c) => c.id)).toEqual(['jjajang', 'cpi', 'births', 'cars', 'marriages'])
+    expect(cards.map((c) => c.id)).toEqual(['jjajang', 'cpi', 'births', 'marriages', 'cars'])
     expect(missing.find((m) => m.id === 'firstMarriage')?.from).toBe(1990)
     expect(missing.find((m) => m.id === 'usd')?.from).toBeNull()
   })
@@ -58,5 +59,38 @@ describe('playback', () => {
     expect(yearAt(1985, 2025, 0)).toBe(1985)
     expect(yearAt(1985, 2025, 0.5)).toBe(2005)
     expect(yearAt(1985, 2025, 1)).toBe(2025)
+  })
+})
+
+describe('2차 카드', () => {
+  const b2: SeriesBundle = {
+    soju: { series: { '1986': 21.801, '2025': 108.48 }, source: src },
+    apt: { series: { '1986': 10, '2025': 73 }, source: src },
+    gni: { series: { '1986': 216.5, '2025': 5257 }, source: src },
+    bus: { series: { '1986': 134, '2025': 1500 }, source: src, estimate: true },
+  }
+  it('소주는 그해 1천 원, 아파트는 그해 1억 원으로 맞춘다', () => {
+    const { cards } = buildCards(b2, 1986, 2025)
+    const soju = cards.find((c) => c.id === 'soju')!
+    const apt = cards.find((c) => c.id === 'apt')!
+    expect(soju.values[0]).toBe(1000)
+    expect(apt.values[0]).toBe(100_000_000)
+    expect(Math.round(apt.values.at(-1)!)).toBe(730_000_000)
+  })
+  it('카드마다 묶음(돈·사람·생활)이 붙는다', () => {
+    const { cards } = buildCards(b2, 1986, 2025)
+    expect(Object.fromEntries(cards.map((c) => [c.id, c.group]))).toEqual({ soju: 'money', gni: 'money', apt: 'money', bus: 'life' })
+  })
+})
+
+describe('formatValue 2차', () => {
+  it('아파트·국민소득·버스·이혼', () => {
+    expect(formatValue('apt', 100_000_000)).toBe('1억 원')
+    expect(formatValue('apt', 731_234_567)).toBe('약 7억 3천만 원')
+    expect(formatValue('apt', 72_000_000)).toBe('약 7천만 원')
+    expect(formatValue('gni', 5257)).toBe('5,257만 원')
+    expect(formatValue('bus', 1500)).toBe('약 1,500원')
+    expect(formatValue('movie', 9869)).toBe('약 9,900원')
+    expect(formatValue('divorces', 88130)).toBe('8만 8천 건')
   })
 })

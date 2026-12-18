@@ -7,7 +7,7 @@ import { Timeline } from './components/Timeline'
 import { YearInput } from './components/YearInput'
 import { usePlayback } from './hooks/usePlayback'
 import { useReducedMotion } from './hooks/useReducedMotion'
-import { buildCards } from './lib/cards'
+import { buildCards, GROUPS, type Group } from './lib/cards'
 import { buildStory } from './lib/story'
 import type { SeriesResponse } from './lib/types'
 
@@ -29,6 +29,7 @@ export default function App() {
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
   const [year, setYear] = useState<number | null>(yearFromUrl())
   const [storyOpen, setStoryOpen] = useState(false)
+  const [tab, setTab] = useState<Group | 'all'>('all')
 
   useEffect(() => {
     getSeries()
@@ -56,6 +57,9 @@ export default function App() {
 
   const hero = built?.cards.find((c) => c.id === 'births') ?? built?.cards.find((c) => c.id === 'population')
   const badYear = year !== null && !valid
+  const shown = built ? (tab === 'all' ? built.cards : built.cards.filter((c) => c.group === tab)) : []
+  const gone = built ? (tab === 'all' ? built.missing : built.missing.filter((m) => m.group === tab)) : []
+  const tabs: { id: Group | 'all'; label: string }[] = [{ id: 'all', label: '전체' }, ...GROUPS]
 
   return (
     <div className="app">
@@ -82,20 +86,34 @@ export default function App() {
               <HeroChart card={hero} year={play.year} />
             </Suspense>
           )}
+          <div className="tabs" role="tablist" aria-label="카드 묶음">
+            {tabs.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                role="tab"
+                aria-selected={tab === t.id}
+                className={tab === t.id ? 'tab on' : 'tab'}
+                onClick={() => setTab(t.id)}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
           <div className="cards">
-            {built.cards.map((c, i) => (
+            {shown.map((c, i) => (
               <StatCard key={`${year}-${c.id}`} card={c} year={play.year} order={i} />
             ))}
           </div>
-          {built.missing.length > 0 && (
+          {gone.length > 0 && (
             <p className="missing">
               {year}년에는 자료가 없는 카드:{' '}
-              {built.missing.map((m) => (m.from ? `${m.label}(${m.from}년부터)` : m.label)).join(', ')}
+              {gone.map((m) => (m.from ? `${m.label}(${m.from}년부터)` : m.label)).join(', ')}
             </p>
           )}
           {play.done && (
             <Suspense fallback={null}>
-              <RaceBars cards={built.cards} reduced={reduced} />
+              <RaceBars cards={shown} reduced={reduced} />
             </Suspense>
           )}
         </main>
@@ -108,7 +126,7 @@ export default function App() {
       )}
 
       <footer className="foot">
-        자료: 통계청 KOSIS(국가통계포털), 한국은행 ECOS, 최저임금위원회, 국토교통부, 한국소비자원 참가격 · 짜장면 값은 물가지수로 계산한 추정값이에요
+        자료: 통계청 KOSIS(국가통계포털), 한국은행 ECOS, 최저임금위원회, 국토교통부, 한국소비자원 참가격, 영화진흥위원회 · '추정' 표시 카드는 물가지수에 지금 가격을 곱해 거꾸로 계산한 값이에요
       </footer>
     </div>
   )

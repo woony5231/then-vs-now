@@ -1,0 +1,21 @@
+{
+  "ramen": {
+    "price": 1000,
+    "year": 2025,
+    "note": "농심 신라면 소매점 기준 가격(2025년 3월 17일부터)",
+    "url": "https://weekly.khan.co.kr/article/202503061025001"
+  },
+  "bus": {
+    "price": 1500,
+    "year": 2025,
+    "note": "서울 시내버스 간·지선 일반 카드 요금(2023년 8월 12일부터)",
+    "url": "https://news.seoul.go.kr/traffic"
+  },
+  "movie": {
+    "price": 9869,
+    "year": 2025,
+    "note": "영화진흥위원회 통합전산망 2025년 평균 관람요금(객단가)",
+    "url": "https://www.kobis.or.kr"
+  },
+  "checked": "2026-12-18"
+}

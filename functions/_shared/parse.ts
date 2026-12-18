@@ -46,7 +46,8 @@ export function parseKosis(rows: KosisRow[], pick: (r: KosisRow) => boolean): Se
 
 type EcosRow = { TIME?: string; DATA_VALUE?: string; ITEM_CODE1?: string; ITEM_CODE2?: string | null }
 
-export function parseEcos(json: unknown, pick: { item1: string; item2?: string }): Series {
+/** ECOS 응답 → { 시점: 값 }. 연간은 "1985", 월간은 "198501" */
+export function parseEcos(json: unknown, pick: { item1: string; item2?: string }, cycle: 'A' | 'M' = 'A'): Series {
   const j = json as { StatisticSearch?: { row?: EcosRow[] }; RESULT?: { CODE?: string; MESSAGE?: string } }
   const rows = j.StatisticSearch?.row
   if (!rows) throw new Error(`ECOS 오류 ${j.RESULT?.CODE ?? '?'}: ${j.RESULT?.MESSAGE ?? '알 수 없는 응답'}`)
@@ -55,7 +56,8 @@ export function parseEcos(json: unknown, pick: { item1: string; item2?: string }
     if (r.ITEM_CODE1 !== pick.item1) continue
     if (pick.item2 && r.ITEM_CODE2 !== pick.item2) continue
     const v = num(r.DATA_VALUE)
-    if (r.TIME && /^\d{4}$/.test(r.TIME) && v !== null) out[r.TIME] = v
+    const ok = cycle === 'A' ? /^\d{4}$/ : /^\d{6}$/
+    if (r.TIME && ok.test(r.TIME) && v !== null) out[r.TIME] = v
   }
   return out
 }

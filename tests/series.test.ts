@@ -19,6 +19,18 @@ const ecos731Y004 = {
   },
 }
 
+const ecos200Y101 = JSON.parse(fixtureText('ecos-200Y101.json'))
+
+/** 서울 아파트 지수: 1986년은 12달 모두 10, 2025년은 12달 모두 100, 2026년은 1달만 */
+const ecos901Y062 = {
+  StatisticSearch: {
+    row: [
+      ...Array.from({ length: 12 }, (_, i) => ({ TIME: `1986${String(i + 1).padStart(2, '0')}`, ITEM_CODE1: 'P63ACA', DATA_VALUE: i < 6 ? '9' : '11' })),
+      ...Array.from({ length: 12 }, (_, i) => ({ TIME: `2025${String(i + 1).padStart(2, '0')}`, ITEM_CODE1: 'P63ACA', DATA_VALUE: '100' })),
+    ],
+  },
+}
+
 function fakeCache() {
   const store = new Map<string, Response>()
   return {
@@ -37,9 +49,13 @@ function respond(url: string, failEcos = false): Response {
   const u = new URL(url)
   if (u.hostname === 'ecos.bok.or.kr') {
     if (failEcos) return new Response('down', { status: 503 })
+    if (u.pathname.includes('/200Y101/')) return new Response(JSON.stringify(ecos200Y101))
+    if (u.pathname.includes('/901Y062/')) return new Response(JSON.stringify(ecos901Y062))
     return new Response(JSON.stringify(ecos731Y004))
   }
   const tbl = u.searchParams.get('tblId')
+  const item = u.searchParams.get('objL2')
+  if (tbl === 'DT_1J22112' && u.searchParams.get('objL1') === 'T10') return new Response(fixtureText(`kosis-${tbl}-${item}.json`))
   return new Response(fixtureText(`kosis-${tbl}.json`))
 }
 
@@ -60,18 +76,32 @@ afterEach(() => {
 })
 
 describe('/api/series', () => {
-  it('카드 자료 13개를 한 번에 돌려준다', async () => {
+  it('카드 자료 20개를 한 번에 돌려준다', async () => {
     const res = await onRequestGet(ctx())
     const body = await res.json()
     expect(body.maxYear).toBe(2025)
     expect(body.failed).toEqual([])
     expect(Object.keys(body.bundle).sort()).toEqual(
-      ['births', 'cars', 'cpi', 'elderly', 'firstMarriage', 'firstMarriageW', 'jjajang', 'lifeExp', 'marriages', 'minWage', 'population', 'tfr', 'usd'],
+      ['apt', 'births', 'bus', 'cars', 'cpi', 'divorces', 'elderly', 'firstMarriage', 'firstMarriageW', 'gni', 'jjajang', 'lifeExp',
+        'marriages', 'minWage', 'movie', 'population', 'ramen', 'soju', 'tfr', 'usd'],
     )
     expect(body.bundle.births.series['1985']).toBe(655489)
     expect(body.bundle.usd.series['1985']).toBe(870.02)
     expect(body.bundle.jjajang.estimate).toBe(true)
     expect(body.bundle.jjajang.series['2025']).toBe(7500)
+  })
+
+  it('2차 카드: 물가 4종, 이혼, 국민소득, 서울 아파트', async () => {
+    const { bundle } = await (await onRequestGet(ctx())).json()
+    expect(bundle.ramen.series['2025']).toBe(1000)
+    expect(bundle.ramen.series['1985']).toBe(268) // 1000 × 33.184 / 123.77
+    expect(bundle.bus.series['2025']).toBe(1500)
+    expect(bundle.movie.series['2025']).toBe(9869)
+    expect(bundle.soju.series['1985']).toBe(21.801) // 지수 그대로 (기준 가격 없음)
+    expect([bundle.ramen.estimate, bundle.bus.estimate, bundle.movie.estimate, bundle.soju.estimate]).toEqual([true, true, true, undefined])
+    expect(bundle.divorces.series['1985']).toBe(38187)
+    expect(bundle.gni.series['1985']).toBe(216.5)
+    expect(bundle.apt.series).toEqual({ '1986': 10, '2025': 100 }) // 연평균, 12달 안 찬 해는 뺌
   })
 
   it('maxYear 이후(추계) 값은 빠진다', async () => {
@@ -83,7 +113,7 @@ describe('/api/series', () => {
   it('ECOS가 실패해도 나머지는 돌려준다', async () => {
     fetchMock.mockImplementation(async (url: string) => respond(url, true))
     const body = await (await onRequestGet(ctx())).json()
-    expect(body.failed).toEqual(['usd'])
+    expect(body.failed).toEqual(['usd', 'gni', 'apt'])
     expect(body.bundle.births).toBeDefined()
     expect(body.bundle.usd).toBeUndefined()
   })
@@ -121,6 +151,6 @@ describe('/api/series', () => {
 
   it('키가 없으면 해당 카드만 실패', async () => {
     const body = await (await onRequestGet(ctx({ KOSIS_KEY, ECOS_KEY: '' }))).json()
-    expect(body.failed).toEqual(['usd'])
+    expect(body.failed).toEqual(['usd', 'gni', 'apt'])
   })
 })

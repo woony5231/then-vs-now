@@ -1,9 +1,10 @@
 import cars from '../../shared/data/cars.json'
 import minWage from '../../shared/data/minimum-wage.json'
 import anchor from '../../shared/data/jjajang-anchor.json'
+import anchors from '../../shared/data/price-anchors.json'
 import { cachedText, jsonResponse, lastFullYear, type Ctx } from '../_shared/http'
 import { parseEcos, parseKosis, readKosisBody, type KosisRow, type Series } from '../_shared/parse'
-import { priceFromIndex, SOURCES, upTo } from '../_shared/sources'
+import { priceFromIndex, SOURCES, upTo, yearlyAverage } from '../_shared/sources'
 
 type Entry = { series: Series; source: { name: string; url: string }; estimate?: boolean }
 
@@ -30,15 +31,23 @@ async function kosis(ctx: Ctx, tbl: string, objs: Record<string, string>, from: 
   return readKosisBody(text)
 }
 
-async function ecosUsd(ctx: Ctx, to: number): Promise<Series> {
+/** ECOS 통계 하나. path 예: 731Y004/A/1960/2025/0000001/0000100 */
+async function ecos(ctx: Ctx, path: string, pick: { item1: string; item2?: string }, cycle: 'A' | 'M' = 'A'): Promise<Series> {
   const key = ctx.env.ECOS_KEY
   if (!key) throw new Error('ECOS_KEY 없음')
-  const path = `731Y004/A/1960/${to}/0000001/0000100`
   const url = `https://ecos.bok.or.kr/api/StatisticSearch/${encodeURIComponent(key)}/json/kr/1/1000/${path}`
-  const pick = { item1: '0000001', item2: '0000100' }
-  const text = await cachedText(url, `https://cache.then-vs-now/ecos/${path}`, ctx, (t) => void parseEcos(JSON.parse(t), pick))
-  return parseEcos(JSON.parse(text), pick)
+  const text = await cachedText(url, `https://cache.then-vs-now/ecos/${path}`, ctx, (t) => void parseEcos(JSON.parse(t), pick, cycle))
+  return parseEcos(JSON.parse(text), pick, cycle)
 }
+
+/** 품목별 소비자물가지수(전국) 한 품목 */
+async function itemIndex(ctx: Ctx, code: string, maxYear: number): Promise<Series> {
+  const rows = await kosis(ctx, 'DT_1J22112', { objL1: 'T10', objL2: code }, 1965, maxYear)
+  return parseKosis(rows, () => true)
+}
+
+/** 물가지수 × 기준 가격으로 계산한 카드 */
+const ESTIMATES = new Set(['jjajang', 'ramen', 'bus', 'movie'])
 
 /** GET /api/series → { bundle, failed, maxYear } */
 export const onRequestGet = async (ctx: Ctx) => {
@@ -47,13 +56,14 @@ export const onRequestGet = async (ctx: Ctx) => {
   const failed: string[] = []
 
   const jobs: [string[], () => Promise<Record<string, Series>>][] = [
-    [['births', 'lifeExp', 'tfr', 'marriages'], async () => {
+    [['births', 'lifeExp', 'tfr', 'marriages', 'divorces'], async () => {
       const rows = await kosis(ctx, 'DT_1B8000F', { objL1: 'ALL' }, 1960, maxYear)
       return {
         births: parseKosis(rows, (r) => r.C1_NM === '출생아수(명)'),
         lifeExp: parseKosis(rows, (r) => r.C1_NM === '기대수명(출생시 기대여명)(년)'),
         tfr: parseKosis(rows, (r) => r.C1_NM === '합계출산율(명)'),
         marriages: parseKosis(rows, (r) => r.C1_NM === '혼인건수(건)'),
+        divorces: parseKosis(rows, (r) => r.C1_NM === '이혼건수(건)'),
       }
     }],
     [['population', 'elderly'], async () => {
@@ -79,7 +89,16 @@ export const onRequestGet = async (ctx: Ctx) => {
       const rows = await kosis(ctx, 'DT_1J22112', { objL1: 'T11', objL2: 'F01K01119' }, 1975, maxYear)
       return { jjajang: priceFromIndex(parseKosis(rows, () => true), anchor) }
     }],
-    [['usd'], async () => ({ usd: await ecosUsd(ctx, maxYear) })],
+    [['ramen'], async () => ({ ramen: priceFromIndex(await itemIndex(ctx, 'B01A01110', maxYear), anchors.ramen) })],
+    [['soju'], async () => ({ soju: await itemIndex(ctx, 'B01B01101', maxYear) })],
+    [['bus'], async () => ({ bus: priceFromIndex(await itemIndex(ctx, 'E01G03201', maxYear), anchors.bus) })],
+    [['movie'], async () => ({ movie: priceFromIndex(await itemIndex(ctx, 'F02I04201', maxYear), anchors.movie) })],
+    [['usd'], async () => ({ usd: await ecos(ctx, `731Y004/A/1960/${maxYear}/0000001/0000100`, { item1: '0000001', item2: '0000100' }) })],
+    [['gni'], async () => ({ gni: await ecos(ctx, `200Y101/A/1953/${maxYear}/10106`, { item1: '10106' }) })],
+    [['apt'], async () => {
+      const monthly = await ecos(ctx, `901Y062/M/198601/${maxYear}12/P63ACA`, { item1: 'P63ACA' }, 'M')
+      return { apt: yearlyAverage(monthly) }
+    }],
   ]
 
   const results = await Promise.allSettled(jobs.map(([, run]) => run()))
@@ -93,7 +112,7 @@ export const onRequestGet = async (ctx: Ctx) => {
     for (const id of ids) {
       const s = upTo(r.value[id] ?? {}, maxYear)
       if (Object.keys(s).length === 0) { failed.push(id); continue }
-      bundle[id] = { series: s, source: SOURCES[id as keyof typeof SOURCES], ...(id === 'jjajang' ? { estimate: true } : {}) }
+      bundle[id] = { series: s, source: SOURCES[id as keyof typeof SOURCES], ...(ESTIMATES.has(id) ? { estimate: true } : {}) }
     }
   })
 

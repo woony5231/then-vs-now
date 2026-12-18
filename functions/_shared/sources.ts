@@ -13,6 +13,13 @@ export const SOURCES = {
   cpi: { name: 'KOSIS 소비자물가지수', url: 'https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1J22003' },
   usd: { name: '한국은행 경제통계시스템(ECOS)', url: 'https://ecos.bok.or.kr' },
   jjajang: { name: 'KOSIS 품목별 소비자물가지수 × 한국소비자원 참가격', url: 'https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1J22112' },
+  ramen: { name: 'KOSIS 품목별 소비자물가지수(라면) × 신라면 소매가', url: 'https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1J22112' },
+  soju: { name: 'KOSIS 품목별 소비자물가지수(소주)', url: 'https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1J22112' },
+  bus: { name: 'KOSIS 품목별 소비자물가지수(시내버스료) × 서울 버스요금', url: 'https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1J22112' },
+  movie: { name: 'KOSIS 품목별 소비자물가지수(영화관람료) × 영진위 평균 관람요금', url: 'https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1J22112' },
+  divorces: { name: 'KOSIS 인구동향조사', url: 'https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1B8000F' },
+  gni: { name: '한국은행 ECOS 1인당 국민총소득', url: 'https://ecos.bok.or.kr' },
+  apt: { name: '한국은행 ECOS 주택매매가격지수(KB, 서울 아파트)', url: 'https://ecos.bok.or.kr' },
 } as const
 
 /** 1년 이후(maxYear 초과) 값은 지운다: 추계값이 섞이지 않게 */
@@ -28,5 +35,20 @@ export function priceFromIndex(index: Series, anchor: { price: number; year: num
   if (!base) throw new Error(`기준 연도 ${anchor.year} 지수가 없어요`)
   const out: Series = {}
   for (const [y, v] of Object.entries(index)) out[y] = Math.round((anchor.price * v) / base)
+  return out
+}
+
+/** 월별 값({ "198601": v }) → 연평균. 12달이 다 있는 해만 남긴다 */
+export function yearlyAverage(monthly: Record<string, number>): Series {
+  const sums: Record<string, { sum: number; n: number }> = {}
+  for (const [ym, v] of Object.entries(monthly)) {
+    if (!/^\d{6}$/.test(ym)) continue
+    const y = ym.slice(0, 4)
+    const a = (sums[y] ??= { sum: 0, n: 0 })
+    a.sum += v
+    a.n += 1
+  }
+  const out: Series = {}
+  for (const [y, a] of Object.entries(sums)) if (a.n === 12) out[y] = Math.round((a.sum / 12) * 1000) / 1000
   return out
 }
