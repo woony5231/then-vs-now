@@ -2,6 +2,7 @@ import cars from '../../shared/data/cars.json'
 import minWage from '../../shared/data/minimum-wage.json'
 import anchor from '../../shared/data/jjajang-anchor.json'
 import anchors from '../../shared/data/price-anchors.json'
+import snapshot from '../../shared/data/cpi-snapshot.json'
 import { cachedText, jsonResponse, lastFullYear, type Ctx } from '../_shared/http'
 import { parseEcos, parseKosis, readKosisBody, type KosisRow, type Series } from '../_shared/parse'
 import { priceFromIndex, SOURCES, upTo, yearlyAverage } from '../_shared/sources'
@@ -56,6 +57,24 @@ function itemIndexer(ctx: Ctx, maxYear: number) {
 /** 오류를 화면에 보여도 안전한 짧은 이유로 (주소·키 없이) */
 const reason = (e: unknown) => (e instanceof Error ? e.message.split(':')[0].slice(0, 60) : '알 수 없음')
 
+type SnapKey = 'cpi' | 'jjajang' | 'ramen' | 'soju' | 'bus' | 'movie'
+
+/**
+ * 물가지수는 KOSIS를 먼저 부르고, 실패하면 저장본(shared/data/cpi-snapshot.json)을 쓴다.
+ * 2026-12-18 KOSIS가 물가 표를 내려 오류 21이 났던 일 때문에 둔 대비책.
+ */
+async function withSnapshot(key: SnapKey, run: () => Promise<Series>, used: string[]): Promise<Series> {
+  try {
+    return await run()
+  } catch (e) {
+    const saved = snapshot[key] as Series | undefined
+    if (!saved || Object.keys(saved).length === 0) throw e
+    console.error('snapshot used:', key, reason(e))
+    used.push(key)
+    return { ...saved }
+  }
+}
+
 /** 물가지수 × 기준 가격으로 계산한 카드 */
 const ESTIMATES = new Set(['jjajang', 'ramen', 'bus', 'movie'])
 
@@ -66,6 +85,8 @@ export const onRequestGet = async (ctx: Ctx) => {
   const failed: string[] = []
   const errors: Record<string, string> = {}
   const itemIndex = itemIndexer(ctx, maxYear)
+  const fromSnapshot: string[] = []
+  const idx = (key: SnapKey, run: () => Promise<Series>) => withSnapshot(key, run, fromSnapshot)
 
   const jobs: [string[], () => Promise<Record<string, Series>>][] = [
     [['births', 'lifeExp', 'tfr', 'marriages', 'divorces'], async () => {
@@ -94,17 +115,17 @@ export const onRequestGet = async (ctx: Ctx) => {
       }
     }],
     [['cpi'], async () => {
-      const rows = await kosis(ctx, 'DT_1J22003', { objL1: 'ALL' }, 1965, maxYear)
-      return { cpi: parseKosis(rows, (r) => r.C1_NM === '전국') }
+      const cpi = await idx('cpi', async () => parseKosis(await kosis(ctx, 'DT_1J22003', { objL1: 'ALL' }, 1965, maxYear), (r) => r.C1_NM === '전국'))
+      return { cpi }
     }],
     [['jjajang'], async () => {
-      const rows = await kosis(ctx, 'DT_1J22112', { objL1: 'T11', objL2: 'F01K01119' }, 1975, maxYear)
-      return { jjajang: priceFromIndex(parseKosis(rows, () => true), anchor) }
+      const index = await idx('jjajang', async () => parseKosis(await kosis(ctx, 'DT_1J22112', { objL1: 'T11', objL2: 'F01K01119' }, 1975, maxYear), () => true))
+      return { jjajang: priceFromIndex(index, anchor) }
     }],
-    [['ramen'], async () => ({ ramen: priceFromIndex(await itemIndex('B01A01110'), anchors.ramen) })],
-    [['soju'], async () => ({ soju: await itemIndex('B01B01101') })],
-    [['bus'], async () => ({ bus: priceFromIndex(await itemIndex('E01G03201'), anchors.bus) })],
-    [['movie'], async () => ({ movie: priceFromIndex(await itemIndex('F02I04201'), anchors.movie) })],
+    [['ramen'], async () => ({ ramen: priceFromIndex(await idx('ramen', () => itemIndex('B01A01110')), anchors.ramen) })],
+    [['soju'], async () => ({ soju: await idx('soju', () => itemIndex('B01B01101')) })],
+    [['bus'], async () => ({ bus: priceFromIndex(await idx('bus', () => itemIndex('E01G03201')), anchors.bus) })],
+    [['movie'], async () => ({ movie: priceFromIndex(await idx('movie', () => itemIndex('F02I04201')), anchors.movie) })],
     [['usd'], async () => ({ usd: await ecos(ctx, `731Y004/A/1960/${maxYear}/0000001/0000100`, { item1: '0000001', item2: '0000100' }) })],
     [['gni'], async () => ({ gni: await ecos(ctx, `200Y101/A/1953/${maxYear}/10106`, { item1: '10106' }) })],
     [['apt'], async () => {
@@ -132,5 +153,5 @@ export const onRequestGet = async (ctx: Ctx) => {
   bundle.minWage = { series: upTo(minWage.values, maxYear), source: minWage.source }
   bundle.cars = { series: upTo(cars.values, maxYear), source: cars.source }
 
-  return jsonResponse({ bundle, failed, errors, maxYear }, 200, failed.length ? 0 : 3600)
+  return jsonResponse({ bundle, failed, errors, fromSnapshot, maxYear }, 200, failed.length || fromSnapshot.length ? 0 : 3600)
 }

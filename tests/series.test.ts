@@ -121,13 +121,29 @@ describe('/api/series', () => {
 
   it('KOSIS 오류 본문({err})은 실패로 처리하고 캐시하지 않는다', async () => {
     fetchMock.mockImplementation(async (url: string) =>
-      url.includes('DT_1J22003') ? new Response('{"err":"31","errMsg":"40,000셀 초과"}') : respond(url))
+      url.includes('DT_1B83A05') ? new Response('{"err":"31","errMsg":"40,000셀 초과"}') : respond(url))
     const c = ctx()
     const body = await (await onRequestGet(c)).json()
     await Promise.all(c.pending)
-    expect(body.failed).toContain('cpi')
-    expect(body.errors.cpi).toBe('KOSIS 오류 31')
-    expect([...cache.store.keys()].some((k) => k.includes('DT_1J22003'))).toBe(false)
+    expect(body.failed).toEqual(['firstMarriage', 'firstMarriageW'])
+    expect(body.errors.firstMarriage).toBe('KOSIS 오류 31')
+    expect([...cache.store.keys()].some((k) => k.includes('DT_1B83A05'))).toBe(false)
+  })
+
+  it('물가 표가 사라져도(오류 21) 저장본으로 물가 카드 6개를 보여준다', async () => {
+    fetchMock.mockImplementation(async (url: string) =>
+      url.includes('DT_1J221') || url.includes('DT_1J22003') ? new Response('{"err":"21","errMsg":"해당 통계표가 존재하지 않습니다."}') : respond(url))
+    const c = ctx()
+    const res = await onRequestGet(c)
+    const body = await res.json()
+    await Promise.all(c.pending)
+    expect(body.failed).toEqual([])
+    expect(body.fromSnapshot.sort()).toEqual(['bus', 'cpi', 'jjajang', 'movie', 'ramen', 'soju'])
+    expect(body.bundle.jjajang.series['1985']).toBe(723)
+    expect(body.bundle.ramen.series['1985']).toBe(268)
+    expect(body.bundle.cpi.series['1985']).toBe(29.555)
+    expect(res.headers.get('cache-control')).toBe('no-store') // 저장본을 쓴 응답은 오래 캐시하지 않는다
+    expect([...cache.store.keys()].some((k) => k.includes('DT_1J22'))).toBe(false)
   })
 
   it('응답과 캐시 키에 인증키가 들어가지 않는다', async () => {
@@ -156,7 +172,8 @@ describe('/api/series', () => {
     })
     const body = await (await onRequestGet(ctx())).json()
     expect(most).toBe(1)
-    expect(body.errors.soju).toBe('KOSIS 오류 20')
+    expect(body.fromSnapshot).toEqual(['soju']) // 실패한 소주만 저장본
+    expect(body.bundle.soju.series['1985']).toBe(21.801)
     expect(body.bundle.bus.series['2025']).toBe(1500)
   })
 
