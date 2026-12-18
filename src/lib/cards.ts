@@ -141,3 +141,13 @@ function peersCard(d: Def, bundle: SeriesBundle, thenYear: number): Card | null 
 export function indexAt(card: Card, year: number): number {
   return Math.max(0, Math.min(card.values.length - 1, year - card.thenYear))
 }
+
+/** 재생 중 연도(소수 가능)에 맞춰 카드 값을 부드럽게 잇는다. pos = 값 배열 안의 위치(소수) */
+export function valueAtYear(card: Card, year: number): { pos: number; v: number } {
+  const last = card.values.length - 1
+  const pos = Math.max(0, Math.min(last, year - card.thenYear))
+  const i = Math.floor(pos)
+  const t = pos - i
+  const v = i >= last ? card.values[last] : card.values[i] + (card.values[i + 1] - card.values[i]) * t
+  return { pos, v }
+}

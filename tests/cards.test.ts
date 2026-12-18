@@ -120,3 +120,29 @@ describe('동갑 카드', () => {
     expect(missing.find((m) => m.id === 'peers')?.from).toBe(1985)
   })
 })
+
+describe('부드러운 그래프', () => {
+  it('재생 중 소수 연도는 두 해 값 사이를 잇는다', async () => {
+    const { valueAtYear } = await import('../src/lib/cards')
+    const gni: SeriesBundle = { gni: { series: { '1986': 216.5, '2025': 5257 }, source: src } }
+    const card = buildCards(gni, 1986, 2025).cards.find((c) => c.id === 'gni')!
+    expect(valueAtYear(card, 1986).v).toBe(216.5)
+    expect(valueAtYear(card, 1986.5).pos).toBe(0.5)
+    expect(valueAtYear(card, 2030).v).toBe(5257) // 끝에서 멈춤
+  })
+  it('곡선은 점들을 그대로 지나고, 오르기만 하는 값에서 위아래로 튀지 않는다', async () => {
+    const { smoothPath } = await import('../src/components/charts/Sparkline')
+    const pts: [number, number][] = [[0, 40], [50, 30], [100, 29], [150, 5], [200, 4]]
+    const { d, at } = smoothPath(pts)
+    expect(d.startsWith('M0.0 40.0 C')).toBe(true)
+    expect(at(0)).toEqual([0, 40])
+    expect(at(1)[1]).toBeCloseTo(4)
+    expect(at(0.25)[1]).toBeCloseTo(30)
+    let prev = Infinity
+    for (let k = 0; k <= 100; k++) {
+      const y = at(k / 100)[1]
+      expect(y).toBeLessThanOrEqual(prev + 1e-9) // 계속 올라가는 선(화면 y는 줄어듦)
+      prev = y
+    }
+  })
+})

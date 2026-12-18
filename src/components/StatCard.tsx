@@ -1,4 +1,4 @@
-import { indexAt, type Card } from '../lib/cards'
+import { indexAt, valueAtYear, type Card } from '../lib/cards'
 import { compare } from '../lib/compare'
 import { formatChange, formatValue } from '../lib/format'
 import { Gauge } from './charts/Gauge'
@@ -7,11 +7,12 @@ import { Sparkline } from './charts/Sparkline'
 
 const UNIT: Record<string, string> = { births: '명', tfr: '명', marriages: '쌍', peers: '명' }
 
-export function StatCard({ card, year, order }: { card: Card; year: number; order: number }) {
+/** year: 지금 보여주는 연도(정수), yearF: 재생 중 부드럽게 흐르는 연도(소수) */
+export function StatCard({ card, year, yearF = year, order }: { card: Card; year: number; yearF?: number; order: number }) {
   const i = indexAt(card, year)
-  const v = card.values[i]
+  const { pos, v } = valueAtYear(card, yearF)
   const v0 = card.values[0]
-  const f = card.values.length > 1 ? i / (card.values.length - 1) : 1
+  const f = card.values.length > 1 ? pos / (card.values.length - 1) : 1
   const ch = compare(v0, v)
   const fmt = (x: number) => formatValue(card.id, x)
   const now = card.id === 'firstMarriage' && card.values2 ? `${v.toFixed(1)}·${card.values2[i].toFixed(1)}세` : fmt(v)

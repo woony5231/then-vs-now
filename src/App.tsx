@@ -102,7 +102,7 @@ export default function App() {
           </div>
           <div className="cards">
             {shown.map((c, i) => (
-              <StatCard key={`${year}-${c.id}`} card={c} year={play.year} order={i} />
+              <StatCard key={`${year}-${c.id}`} card={c} year={play.year} yearF={play.yearF} order={i} />
             ))}
           </div>
           {gone.length > 0 && (
