@@ -45,7 +45,7 @@ function itemIndexer(ctx: Ctx, maxYear: number) {
   let queue: Promise<unknown> = Promise.resolve()
   return (code: string): Promise<Series> => {
     const run = queue.then(async () => {
-      const rows = await kosis(ctx, 'DT_1J22112', { objL1: 'T10', objL2: code }, 1965, maxYear)
+      const rows = await kosis(ctx, 'DT_1J22112', { objL1: 'T10', objL2: code }, 1975, maxYear)
       return parseKosis(rows, () => true)
     })
     queue = run.catch(() => undefined)
