@@ -31,6 +31,12 @@ const ecos901Y062 = {
   },
 }
 
+const ecos121Y002 = { StatisticSearch: { row: [
+  { TIME: '1996', ITEM_CODE1: 'BEABAA211', DATA_VALUE: '10.84' },
+  { TIME: '2000', ITEM_CODE1: 'BEABAA211', DATA_VALUE: '7.08' },
+  { TIME: '2025', ITEM_CODE1: 'BEABAA211', DATA_VALUE: '2.71' },
+] } }
+
 function fakeCache() {
   const store = new Map<string, Response>()
   return {
@@ -50,6 +56,7 @@ function respond(url: string, failEcos = false): Response {
   if (u.hostname === 'ecos.bok.or.kr') {
     if (failEcos) return new Response('down', { status: 503 })
     if (u.pathname.includes('/200Y101/')) return new Response(JSON.stringify(ecos200Y101))
+    if (u.pathname.includes('/121Y002/')) return new Response(JSON.stringify(ecos121Y002))
     if (u.pathname.includes('/901Y062/')) return new Response(JSON.stringify(ecos901Y062))
     return new Response(JSON.stringify(ecos731Y004))
   }
@@ -76,13 +83,13 @@ afterEach(() => {
 })
 
 describe('/api/series', () => {
-  it('카드 자료 20개를 한 번에 돌려준다', async () => {
+  it('카드 자료 21개를 한 번에 돌려준다', async () => {
     const res = await onRequestGet(ctx())
     const body = await res.json()
     expect(body.maxYear).toBe(2025)
     expect(body.failed).toEqual([])
     expect(Object.keys(body.bundle).sort()).toEqual(
-      ['apt', 'births', 'bus', 'cars', 'cpi', 'divorces', 'elderly', 'firstMarriage', 'firstMarriageW', 'gni', 'jjajang', 'lifeExp',
+      ['apt', 'births', 'bus', 'cars', 'cpi', 'deposit', 'divorces', 'elderly', 'firstMarriage', 'firstMarriageW', 'gni', 'jjajang', 'lifeExp',
         'marriages', 'minWage', 'movie', 'population', 'ramen', 'soju', 'tfr', 'usd'],
     )
     expect(body.bundle.births.series['1985']).toBe(655489)
@@ -101,6 +108,7 @@ describe('/api/series', () => {
     expect([bundle.ramen.estimate, bundle.bus.estimate, bundle.movie.estimate, bundle.soju.estimate]).toEqual([true, true, true, undefined])
     expect(bundle.divorces.series['1985']).toBe(38187)
     expect(bundle.gni.series['1985']).toBe(216.5)
+    expect(bundle.deposit.series).toEqual({ '1996': 10.84, '2000': 7.08, '2025': 2.71 })
     expect(bundle.apt.series).toEqual({ '1986': 10, '2025': 100 }) // 연평균, 12달 안 찬 해는 뺌
   })
 
@@ -113,7 +121,7 @@ describe('/api/series', () => {
   it('ECOS가 실패해도 나머지는 돌려준다', async () => {
     fetchMock.mockImplementation(async (url: string) => respond(url, true))
     const body = await (await onRequestGet(ctx())).json()
-    expect(body.failed).toEqual(['usd', 'gni', 'apt'])
+    expect(body.failed).toEqual(['usd', 'deposit', 'gni', 'apt'])
     expect(body.errors.usd).toBe('http 503')
     expect(body.bundle.births).toBeDefined()
     expect(body.bundle.usd).toBeUndefined()
@@ -188,6 +196,6 @@ describe('/api/series', () => {
 
   it('키가 없으면 해당 카드만 실패', async () => {
     const body = await (await onRequestGet(ctx({ KOSIS_KEY, ECOS_KEY: '' }))).json()
-    expect(body.failed).toEqual(['usd', 'gni', 'apt'])
+    expect(body.failed).toEqual(['usd', 'deposit', 'gni', 'apt'])
   })
 })

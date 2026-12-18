@@ -41,6 +41,7 @@ export function formatValue(id: string, v: number): string {
     case 'movie': return `약 ${n0(Math.round(v / 100) * 100)}원`
     case 'divorces': return `${manCheon(v)} 건`
     case 'gni': return `${n0(v)}만 원`
+    case 'deposit': return `${n0(Math.round(v * 100))}만 원`
     case 'apt': return eok(v)
     default: return n0(v)
   }

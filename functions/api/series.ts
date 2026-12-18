@@ -127,6 +127,7 @@ export const onRequestGet = async (ctx: Ctx) => {
     [['bus'], async () => ({ bus: priceFromIndex(await idx('bus', () => itemIndex('E01G03201')), anchors.bus) })],
     [['movie'], async () => ({ movie: priceFromIndex(await idx('movie', () => itemIndex('F02I04201')), anchors.movie) })],
     [['usd'], async () => ({ usd: await ecos(ctx, `731Y004/A/1960/${maxYear}/0000001/0000100`, { item1: '0000001', item2: '0000100' }) })],
+    [['deposit'], async () => ({ deposit: await ecos(ctx, `121Y002/A/1996/${maxYear}/BEABAA211`, { item1: 'BEABAA211' }) })],
     [['gni'], async () => ({ gni: await ecos(ctx, `200Y101/A/1953/${maxYear}/10106`, { item1: '10106' }) })],
     [['apt'], async () => {
       const monthly = await ecos(ctx, `901Y062/M/198601/${maxYear}12/P63ACA`, { item1: 'P63ACA' }, 'M')

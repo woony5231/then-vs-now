@@ -21,6 +21,7 @@ export const CARD_DEFS: Def[] = [
   { id: 'soju', label: '소주값 (그해 1천 원이면)', color: '#f4a261', kind: 'spark', group: 'money', base: 1000 },
   { id: 'minWage', label: '최저시급', color: '#e9c46a', kind: 'spark', group: 'money' },
   { id: 'gni', label: '1인당 국민소득 (1년)', color: '#e9c46a', kind: 'spark', group: 'money' },
+  { id: 'deposit', label: '1억을 1년 맡기면 이자 (정기예금)', color: '#e9c46a', kind: 'spark', group: 'money' },
   { id: 'apt', label: '서울 아파트값 (그해 1억이면)', color: '#e9c46a', kind: 'spark', group: 'money', base: 100_000_000 },
   { id: 'cpi', label: '그해 1만 원은 지금', color: '#e9c46a', kind: 'spark', group: 'money', base: 10000 },
   { id: 'usd', label: '1달러는 몇 원', color: '#e9c46a', kind: 'spark', group: 'money' },

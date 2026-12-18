@@ -18,6 +18,7 @@ export const SOURCES = {
   bus: { name: 'KOSIS 품목별 소비자물가지수(시내버스료) × 서울 버스요금', url: 'https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1J22112' },
   movie: { name: 'KOSIS 품목별 소비자물가지수(영화관람료) × 영진위 평균 관람요금', url: 'https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1J22112' },
   divorces: { name: 'KOSIS 인구동향조사', url: 'https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1B8000F' },
+  deposit: { name: '한국은행 ECOS 예금은행 정기예금 금리(신규취급액)', url: 'https://ecos.bok.or.kr' },
   gni: { name: '한국은행 ECOS 1인당 국민총소득', url: 'https://ecos.bok.or.kr' },
   apt: { name: '한국은행 ECOS 주택매매가격지수(KB, 서울 아파트)', url: 'https://ecos.bok.or.kr' },
 } as const

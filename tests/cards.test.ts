@@ -92,5 +92,7 @@ describe('formatValue 2차', () => {
     expect(formatValue('bus', 1500)).toBe('약 1,500원')
     expect(formatValue('movie', 9869)).toBe('약 9,900원')
     expect(formatValue('divorces', 88130)).toBe('8만 8천 건')
+    expect(formatValue('deposit', 7.08)).toBe('708만 원')
+    expect(formatValue('deposit', 2.71)).toBe('271만 원')
   })
 })
