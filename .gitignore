@@ -31,3 +31,4 @@ dist-ssr
 spike/kosis/
 spike/ecos/
 .env
+.cache/

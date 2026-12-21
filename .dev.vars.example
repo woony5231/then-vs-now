@@ -1,3 +1,4 @@
 # 이 파일을 .dev.vars 로 복사하고 실제 키를 넣으세요. .dev.vars 는 GitHub에 올라가지 않아요.
 KOSIS_KEY=""
 ECOS_KEY=""
+MOLIT_KEY=""

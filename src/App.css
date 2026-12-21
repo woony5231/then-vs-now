@@ -195,6 +195,10 @@
 .apt h2 { margin: 0; font-size: 18px; font-weight: 700; }
 .apt h3 { margin: 0 0 10px; font-size: 15px; font-weight: 600; }
 .apt-regions { display: flex; gap: 6px; }
+.apt-sub { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; color: var(--quiet); }
+.apt-sub select { flex: 0 1 200px; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--line-strong); background: var(--bg-2); color: #fff; font-size: 15px; }
+.apt-race li { grid-template-columns: 84px 1fr 88px; }
+.apt-race b { white-space: nowrap; }
 .apt-hero { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 16px; margin: 16px 0 6px; animation: fade-in .5s var(--ease) both; }
 .apt-y { margin: 0; font-size: 12px; color: var(--quiet); display: flex; gap: 6px; align-items: center; }
 .apt-v { margin: 2px 0 0; font-weight: 800; font-variant-numeric: tabular-nums; }

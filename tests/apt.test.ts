@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Card } from '../src/lib/cards'
 import { compare } from '../src/lib/compare'
-import { APT_REF, aptRace, aptView, incomeYears } from '../src/lib/apt'
+import { APT_REF, aptRace, aptView, incomeYears, regionBars, type RegionData } from '../src/lib/apt'
 import type { SeriesBundle } from '../src/lib/types'
 
 const src = { name: 't', url: 'https://example.com' }
@@ -47,5 +47,29 @@ describe('incomeYears·aptRace', () => {
   it('많이 오른 순서', () => {
     const rows = aptRace(v, [gni, card('jjajang', 1990, [1000, 7500])])
     expect(rows.map((r) => r.id)).toEqual(['gni', 'jjajang', 'apt'])
+  })
+})
+
+describe('구·시별', () => {
+  const data: RegionData = {
+    source: src, updated: '2026-12-21',
+    totals: { 서울: ser(2006, Array.from({ length: 20 }, (_, i) => 500_000_000 + i * 40_000_000)), 경기: ser(2006, Array.from({ length: 20 }, () => 400_000_000)) },
+    regions: [{ id: '11680', sido: '서울', name: '강남구', series: ser(2006, Array.from({ length: 20 }, (_, i) => 1_000_000_000 + i * 100_000_000)) }],
+  }
+  it('2006년 전은 서울 지수로 이어 붙인다', () => {
+    const v = aptView(bundle, '11680', 1990, 2025, data)!
+    expect(v.label).toBe('서울 강남구')
+    expect(v.firstReal).toBe(2006)
+    expect(v.start).toBe(1990)
+    // 1990 = 2006 값 × 지수(1990)/지수(2006)
+    expect(v.values[0]).toBeCloseTo((1_000_000_000 * 20) / 60)
+  })
+  it('경기 전체는 전국 지수로 잇는다', () => {
+    const v = aptView(bundle, 'gg', 2000, 2025, data)!
+    expect(v.values[0]).toBeCloseTo((400_000_000 * 34) / 40)
+  })
+  it('우리 구 vs 서울 vs 경기', () => {
+    expect(regionBars(data, '11680').map((r) => r.label)).toEqual(['강남구', '서울 전체', '경기 전체'])
+    expect(regionBars(null, '11680')).toEqual([])
   })
 })

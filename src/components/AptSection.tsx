@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import type { Card } from '../lib/cards'
-import { APT_REF, aptRace, aptView, incomeYears, REGIONS, type Region, yearsToBuy } from '../lib/apt'
+import regionJson from '../../shared/data/apt-regions.json'
+import { APT_REF, aptRace, aptView, incomeYears, regionBars, TOP, type RegionData, type RegionKey, yearsToBuy } from '../lib/apt'
 import { lifeMilestones } from '../lib/extras'
 import { formatValue } from '../lib/format'
 import type { SeriesBundle } from '../lib/types'
 import { useCountUp } from '../hooks/useCountUp'
 
 const eokText = (v: number) => formatValue('apt', v)
+const DATA: RegionData | null = (regionJson as unknown as RegionData).regions?.length ? (regionJson as unknown as RegionData) : null
 const fx = (v: number) => (v >= 10 ? Math.round(v).toLocaleString('ko-KR') : v.toFixed(1))
 
 function Big({ value, reduced }: { value: number; reduced: boolean }) {
@@ -22,15 +24,22 @@ export function AptSection({ bundle, cards, birthYear, maxYear, salaryMan, reduc
   salaryMan: number
   reduced: boolean
 }) {
-  const [region, setRegion] = useState<Region>('seoul')
-  const v = aptView(bundle, region, birthYear, maxYear)
+  const [top, setTop] = useState<RegionKey>('seoul')
+  const [sub, setSub] = useState<RegionKey>('')
+  const region = sub || top
+  const v = aptView(bundle, region, birthYear, maxYear, DATA)
   if (!aptView(bundle, 'seoul', birthYear, maxYear) && !aptView(bundle, 'all', birthYear, maxYear)) return null
+  const tops = TOP.filter((t) => t.id !== 'gg' || !!DATA?.totals['경기'])
+  const sido = TOP.find((t) => t.id === top)?.sido
+  const subs = DATA && sido ? DATA.regions.filter((r) => r.sido === sido) : []
+  const bars = regionBars(DATA, region)
+  const barMax = Math.max(1, ...bars.map((b) => b.value))
   const gni = cards.find((c) => c.id === 'gni')
   const inc = v ? incomeYears(v, gni) : null
   const nowPrice = v ? v.values[v.values.length - 1] : 0
   const mine = v?.priced && salaryMan > 0 ? yearsToBuy(nowPrice, salaryMan * 10000 * 12) : null
   const race = v ? aptRace(v, cards) : []
-  const top = Math.max(1, ...race.map((r) => r.ratio))
+  const raceTop = Math.max(1, ...race.map((r) => r.ratio))
   const lifeCard: Card | null = v
     ? { id: 'apt', label: '아파트', color: '#ff7aa2', kind: 'spark', group: 'money', thenYear: v.start, nowYear: v.now, years: v.years, values: v.values,
         change: { ratio: v.ratio, diffPct: (v.ratio - 1) * 100, kind: 'up' }, source: APT_REF.source, estimate: true }
@@ -44,13 +53,22 @@ export function AptSection({ bundle, cards, birthYear, maxYear, salaryMan, reduc
       <div className="apt-head">
         <h2>🏠 아파트값 그때 vs 지금</h2>
         <div className="apt-regions" role="tablist" aria-label="지역">
-          {REGIONS.map((r) => (
-            <button key={r.id} type="button" role="tab" aria-selected={region === r.id} className={region === r.id ? 'chip on' : 'chip'} onClick={() => setRegion(r.id)}>
+          {tops.map((r) => (
+            <button key={r.id} type="button" role="tab" aria-selected={top === r.id} className={top === r.id ? 'chip on' : 'chip'} onClick={() => { setTop(r.id); setSub('') }}>
               {r.label}
             </button>
           ))}
         </div>
       </div>
+      {subs.length > 0 && (
+        <label className="apt-sub">
+          <span>{sido === '서울' ? '구' : '시'} 고르기</span>
+          <select value={sub} onChange={(e) => setSub(e.target.value)} aria-label={`${sido} ${sido === '서울' ? '구' : '시'} 고르기`}>
+            <option value="">{sido} 전체</option>
+            {subs.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+          </select>
+        </label>
+      )}
       {!v ? (
         <p className="apt-note">이 지역은 자료가 없어요</p>
       ) : (
@@ -68,9 +86,11 @@ export function AptSection({ bundle, cards, birthYear, maxYear, salaryMan, reduc
             <span className="apt-x">{fx(v.ratio)}배</span>
           </div>
           <p className="apt-note">
-            {v.priced
+            {v.kind === 'kb'
               ? `서울 아파트 평균 매매가 추정 · ${APT_REF.year}년 12월 KB 평균 15억 810만 원에 지수를 거꾸로 곱한 값`
-              : `전국은 실제 가격 대신 "그해 1억짜리 아파트가 지금은 얼마"로 보여 드려요`}
+              : v.kind === 'deal'
+                ? `전용 84㎡(34평)로 맞춘 실거래 중위 가격 · ${v.firstReal}년부터는 국토부 실거래가${v.start < (v.firstReal ?? 0) ? `, 그 전은 ${v.label.startsWith('서울') ? '서울' : '전국'} 지수로 거꾸로 계산한 추정` : ''}`
+                : `전국은 실제 가격 대신 "그해 1억짜리 아파트가 지금은 얼마"로 보여 드려요`}
           </p>
 
           {v.priced && (inc || mine) && (
@@ -98,7 +118,7 @@ export function AptSection({ bundle, cards, birthYear, maxYear, salaryMan, reduc
                 {race.map((r, i) => (
                   <li key={r.id} className={r.id === 'apt' ? 'me' : ''} style={{ animationDelay: `${i * 0.08}s` }}>
                     <span className="ar-label">{r.label}</span>
-                    <span className="ar-track"><i style={{ width: `${(r.ratio / top) * 100}%`, background: r.color, animationDelay: `${i * 0.08}s` }} /></span>
+                    <span className="ar-track"><i style={{ width: `${(r.ratio / raceTop) * 100}%`, background: r.color, animationDelay: `${i * 0.08}s` }} /></span>
                     <b>{fx(r.ratio)}배</b>
                   </li>
                 ))}
@@ -108,7 +128,7 @@ export function AptSection({ bundle, cards, birthYear, maxYear, salaryMan, reduc
 
           {life.length > 1 && (
             <div className="apt-block">
-              <h3>🎂 내 나이로 본 {region === 'seoul' ? '서울' : '전국'} 아파트값</h3>
+              <h3>🎂 내 나이로 본 {v.label} 아파트값</h3>
               <ol className="life-steps">
                 {life.map((m, i) => (
                   <li key={m.year} style={{ animationDelay: `${i * 0.12}s` }}>
@@ -123,8 +143,22 @@ export function AptSection({ bundle, cards, birthYear, maxYear, salaryMan, reduc
               </ol>
             </div>
           )}
-          <a className="card-src" href={v.priced ? APT_REF.source.url : 'https://ecos.bok.or.kr'} target="_blank" rel="noreferrer">
-            출처: 한국은행 ECOS 주택매매가격지수(KB){v.priced ? ` × ${APT_REF.source.name}` : ''}
+          {bars.length > 1 && (
+            <div className="apt-block">
+              <h3>📍 같은 34평이면 어디가 얼마? (가장 최근 해)</h3>
+              <ul className="apt-race">
+                {bars.map((b, i) => (
+                  <li key={b.label} className={b.me ? 'me' : ''} style={{ animationDelay: `${i * 0.08}s` }}>
+                    <span className="ar-label">{b.label}</span>
+                    <span className="ar-track"><i style={{ width: `${(b.value / barMax) * 100}%`, background: b.me ? '#ff7aa2' : '#7aa7f7', animationDelay: `${i * 0.08}s` }} /></span>
+                    <b>{eokText(b.value).replace(' 원', '').replace('약 ', '')}</b>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <a className="card-src" href={v.kind === 'deal' ? DATA!.source.url : v.kind === 'kb' ? APT_REF.source.url : 'https://ecos.bok.or.kr'} target="_blank" rel="noreferrer">
+            출처: {v.kind === 'deal' ? `${DATA!.source.name} · 한국은행 ECOS 주택매매가격지수(KB)` : `한국은행 ECOS 주택매매가격지수(KB)${v.kind === 'kb' ? ` × ${APT_REF.source.name}` : ''}`}
           </a>
         </>
       )}
