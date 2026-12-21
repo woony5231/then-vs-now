@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import './App.css'
 import { getSeries } from './api/client'
 import { StarField } from './components/StarField'
@@ -47,6 +47,24 @@ export default function App() {
     [data, valid, year],
   )
   const play = usePlayback(valid ? year! : maxYear, maxYear, reduced)
+
+  // 재생이 끝까지 가면 꽃가루를 한 번 터뜨린다 (동작 줄이기면 생략, 라이브러리는 그때 불러옴)
+  const wasPlaying = useRef(false)
+  const showing = !!built && valid
+  useEffect(() => {
+    if (!showing) return
+    if (!play.done) {
+      wasPlaying.current = true
+      return
+    }
+    if (!wasPlaying.current || reduced) return
+    wasPlaying.current = false
+    import('canvas-confetti').then(({ default: confetti }) => {
+      const colors = ['#ffd166', '#ef476f', '#06d6a0', '#118ab2', '#ffffff']
+      confetti({ particleCount: 90, spread: 70, origin: { x: 0.2, y: 0.35 }, angle: 60, colors, disableForReducedMotion: true })
+      confetti({ particleCount: 90, spread: 70, origin: { x: 0.8, y: 0.35 }, angle: 120, colors, disableForReducedMotion: true })
+    })
+  }, [play.done, showing, reduced])
 
   const pick = (y: number) => {
     setYear(y)
