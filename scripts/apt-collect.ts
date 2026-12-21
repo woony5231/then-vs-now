@@ -41,15 +41,15 @@ async function fetchMonth(key: string, code: string, ym: string): Promise<Deal[]
   for (let page = 1; page < 50; page++) {
     const q = new URLSearchParams({ LAWD_CD: code, DEAL_YMD: ym, pageNo: String(page), numOfRows: '1000' })
     let xml = ''
-    for (let t = 0; t < 4; t++) {
+    for (let t = 0; t < 6; t++) {
       try {
         const r = await fetch(`${URL_BASE}?serviceKey=${encodeURIComponent(key)}&${q}`)
         xml = await r.text()
         if (!r.ok) throw new Error(`HTTP ${r.status}`)
         break
       } catch (e) {
-        if (t === 3) throw new Error(`요청 실패 ${code} ${ym}: ${(e as Error).message.replaceAll(key, '***')}`)
-        await sleep(1000 * 2 ** t)
+        if (t === 5) throw new Error(`요청 실패 ${code} ${ym}: ${(e as Error).message.replaceAll(key, '***')}`)
+        await sleep(Math.min(30000, 1000 * 2 ** t))
       }
     }
     const p = parsePage(xml)
@@ -70,21 +70,34 @@ async function collect() {
   }
   if (!ok) throw new Error('두 서비스 모두 열리지 않았어요. 활용신청 승인과 키를 확인해 주세요')
   console.log(`사용: ${URL_BASE.split('/')[4]}`)
+  if (process.argv.includes('--probe')) {
+    const d = await fetchMonth(key, '11680', '202401')
+    console.log(`확인: 강남구 2024년 1월 거래 ${d.length}건`)
+    return false
+  }
   const codes = [...new Set(REGION_DEFS.flatMap((r) => r.codes))]
   const todo = codes.flatMap((c) => months().map((ym) => [c, ym] as const)).filter(([c, ym]) => !existsSync(`${CACHE}/${c}-${ym}.json`))
   console.log(`남은 요청 ${todo.length}건 (지역코드 ${codes.length}개, ${START}년~지난달)`)
   let done = 0
+  let failStreak = 0
+  let skipped = 0
   for (const [c, ym] of todo) {
     try {
       const deals = await fetchMonth(key, c, ym)
       writeFileSync(`${CACHE}/${c}-${ym}.json`, JSON.stringify(deals.map((d) => [d.year, d.area, d.price])))
     } catch (e) {
       if (e instanceof ApiError && e.limited) { console.log(`오늘 요청 한도에 걸렸어요. 내일 다시 실행하면 이어서 받아요. (이번에 ${done}건)`); return false }
-      throw e
+      // 네트워크가 잠깐 끊긴 건 건너뛰고 다음 실행 때 다시 받는다. 연달아 많이 실패하면 멈춘다
+      console.log(`건너뜀: ${(e as Error).message}`)
+      if (++failStreak >= 20) { console.log('연달아 20번 실패해서 멈췄어요. 인터넷 연결을 확인한 뒤 다시 실행하면 이어서 받아요.'); return false }
+      skipped++
+      continue
     }
+    failStreak = 0
     if (++done % 200 === 0) console.log(`${done}/${todo.length}`)
     await sleep(60)
   }
+  if (skipped) { console.log(`받은 ${done}건, 건너뛴 ${skipped}건. 다시 실행하면 건너뛴 것만 받아요.`); return false }
   console.log(`다 받았어요 (${done}건)`)
   return true
 }
