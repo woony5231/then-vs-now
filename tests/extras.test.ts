@@ -47,3 +47,31 @@ describe('buildQuiz', () => {
     expect(buildQuiz([card('jjajang', 1975, [160, 7500], true)], 1955)).toBeNull()
   })
 })
+
+describe('salaryView', async () => {
+  const { salaryView } = await import('../src/lib/extras')
+  it('월급을 그해 돈과 짜장면 그릇으로 바꾼다', () => {
+    const cards = [card('cpi', 1990, [10000, 30000]), card('jjajang', 1990, [1250, 7500]), card('minWage', 1990, [690, 10000])]
+    const s = salaryView(cards, 300)
+    expect(s.thenMoney).toBe(1_000_000)
+    expect(s.bowlsNow).toBe(400)
+    expect(s.bowlsThen).toBe(2400)
+    expect(s.hours).toBe(300)
+  })
+  it('태어난 해 자료가 없으면 그해 계산은 비운다', () => {
+    const s = salaryView([card('jjajang', 1975, [160, 7500], true)], 300)
+    expect(s.bowlsThen).toBeNull()
+    expect(s.bowlsNow).toBe(400)
+  })
+})
+
+describe('friendRows', async () => {
+  const { friendRows } = await import('../src/lib/extras')
+  it('두 사람 다 자료가 있는 카드만, 차이가 큰 순서로', () => {
+    const mine = [card('jjajang', 1990, [1250, 7500]), card('births', 1990, [650000, 250000]), card('minWage', 1988, [460, 10000], true)]
+    const theirs = [card('jjajang', 2000, [2800, 7500]), card('births', 2000, [640000, 250000]), card('minWage', 2000, [1600, 10000])]
+    const rows = friendRows(mine, theirs)
+    expect(rows.map((r) => r.id)).toEqual(['jjajang', 'births'])
+    expect(rows[0].mine).toBe('6.0배')
+  })
+})

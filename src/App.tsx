@@ -1,8 +1,11 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import './App.css'
 import { getSeries } from './api/client'
+import { CardDeck } from './components/CardDeck'
+import { FriendCompare } from './components/FriendCompare'
 import { LifeTimeline } from './components/LifeTimeline'
 import { QuizBox } from './components/QuizBox'
+import { SalaryBox } from './components/SalaryBox'
 import { StarField } from './components/StarField'
 import { StatCard } from './components/StatCard'
 import { Teaser } from './components/Teaser'
@@ -23,8 +26,8 @@ const RaceBars = lazy(() => import('./components/RaceBars').then((m) => ({ defau
 
 const MIN_YEAR = 1950
 
-function yearFromUrl(): number | null {
-  const y = new URLSearchParams(window.location.search).get('y')
+function yearFromUrl(key = 'y'): number | null {
+  const y = new URLSearchParams(window.location.search).get(key)
   return y && /^\d{4}$/.test(y) ? Number(y) : null
 }
 
@@ -35,6 +38,9 @@ export default function App() {
   const [year, setYear] = useState<number | null>(yearFromUrl())
   const [storyOpen, setStoryOpen] = useState(false)
   const [tab, setTab] = useState<Group | 'all'>('all')
+  const [friend, setFriend] = useState<number | null>(yearFromUrl('f'))
+  // 폰처럼 좁은 화면은 처음부터 한 장씩 넘겨 보기
+  const [deck, setDeck] = useState(() => window.matchMedia?.('(max-width: 600px)').matches ?? false)
 
   useEffect(() => {
     getSeries()
@@ -73,6 +79,19 @@ export default function App() {
     u.searchParams.set('y', String(y))
     window.history.replaceState(null, '', u)
   }
+
+  const pickFriend = (y: number | null) => {
+    setFriend(y)
+    const u = new URL(window.location.href)
+    if (y) u.searchParams.set('f', String(y))
+    else u.searchParams.delete('f')
+    window.history.replaceState(null, '', u)
+  }
+  const friendOk = friend !== null && friend >= MIN_YEAR && friend <= maxYear
+  const friendBuilt = useMemo(
+    () => (data && friendOk ? buildCards(data.bundle, friend!, data.maxYear) : null),
+    [data, friendOk, friend],
+  )
 
   const teasers = useMemo(() => (data ? buildTeasers(data.bundle, data.maxYear) : []), [data])
   const quiz = useMemo(() => (built && valid ? buildQuiz(built.cards, year!) : null), [built, valid, year])
@@ -127,17 +146,42 @@ export default function App() {
               </button>
             ))}
           </div>
-          <div className="cards">
-            {shown.map((c, i) => (
-              <StatCard key={`${year}-${c.id}`} card={c} year={play.year} yearF={play.yearF} order={i} />
-            ))}
+          <div className="view-toggle">
+            <button type="button" aria-pressed={deck} onClick={() => setDeck((d) => !d)}>
+              {deck ? '▦ 한눈에 모아 보기' : '🃏 한 장씩 넘겨 보기'}
+            </button>
           </div>
+          {deck ? (
+            <CardDeck
+              reduced={reduced}
+              items={shown.map((c, i) => ({
+                key: `${year}-${tab}-${c.id}`,
+                node: <StatCard card={c} year={play.year} yearF={play.yearF} order={i} />,
+              }))}
+            />
+          ) : (
+            <div className="cards">
+              {shown.map((c, i) => (
+                <StatCard key={`${year}-${c.id}`} card={c} year={play.year} yearF={play.yearF} order={i} />
+              ))}
+            </div>
+          )}
           {gone.length > 0 && (
             <p className="missing">
               {year}년에는 자료가 없는 카드:{' '}
               {gone.map((m) => (m.from ? `${m.label}(${m.from}년부터)` : m.label)).join(', ')}
             </p>
           )}
+          <SalaryBox cards={built.cards} year={year!} reduced={reduced} />
+          <FriendCompare
+            mine={built.cards}
+            myYear={year!}
+            friendYear={friendOk ? friend : null}
+            friendCards={friendBuilt?.cards ?? null}
+            min={MIN_YEAR}
+            max={maxYear}
+            onFriend={pickFriend}
+          />
           {play.done && (
             <Suspense fallback={null}>
               <RaceBars cards={shown} reduced={reduced} />
