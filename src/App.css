@@ -188,3 +188,35 @@
 .swipe-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent-2), var(--accent)); transition: width .3s var(--ease); }
 .swipe-count { white-space: nowrap; font-variant-numeric: tabular-nums; min-width: 44px; text-align: center; }
 @media (prefers-reduced-motion: reduce) { .friend-rows li { animation: none; } .cards.swipe .slot { transition: none; } }
+
+/* 아파트 */
+.apt { background: radial-gradient(80% 60% at 100% 0%, rgba(255,122,162,.14), transparent 70%), var(--bg-2); border: 1px solid var(--line); border-radius: 18px; padding: 16px; margin: 16px 0; }
+.apt-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.apt h2 { margin: 0; font-size: 18px; font-weight: 700; }
+.apt h3 { margin: 0 0 10px; font-size: 15px; font-weight: 600; }
+.apt-regions { display: flex; gap: 6px; }
+.apt-hero { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 16px; margin: 16px 0 6px; animation: fade-in .5s var(--ease) both; }
+.apt-y { margin: 0; font-size: 12px; color: var(--quiet); display: flex; gap: 6px; align-items: center; }
+.apt-v { margin: 2px 0 0; font-weight: 800; font-variant-numeric: tabular-nums; }
+.apt-v.then { font-size: 20px; color: var(--quiet); }
+.apt-v.now { font-size: clamp(28px, 8vw, 40px); background: linear-gradient(90deg, #ffd166, #ff7aa2, #a98bff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.apt-arrow { font-size: 22px; color: var(--faint); padding-bottom: 6px; }
+.apt-x { align-self: center; font-size: 15px; font-weight: 700; padding: 4px 12px; border-radius: 999px; background: rgba(255,122,162,.18); color: #ff9ec0; }
+.apt-note { margin: 6px 0 0; font-size: 11px; color: var(--faint); line-height: 1.5; }
+.apt-block { margin-top: 18px; padding-top: 14px; border-top: 1px dashed var(--line); }
+.apt-row { display: grid; grid-template-columns: 118px 1fr 64px; align-items: center; gap: 8px; margin: 8px 0; font-size: 13px; }
+.apt-row .who { color: var(--quiet); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.apt-row .track { height: 14px; background: #1b2250; border-radius: 7px; overflow: hidden; }
+.apt-row .track i { display: block; height: 100%; border-radius: 7px; transition: width .9s var(--ease); }
+.apt-row i.then { background: linear-gradient(90deg, #ffd166, #f4a261); }
+.apt-row i.now { background: linear-gradient(90deg, #ff9ec0, #ff7aa2); }
+.apt-row i.mine { background: linear-gradient(90deg, #6a7dff, #a98bff); }
+.apt-row b { text-align: right; color: #fff; font-variant-numeric: tabular-nums; }
+.apt-race { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.apt-race li { display: grid; grid-template-columns: 84px 1fr 58px; align-items: center; gap: 8px; font-size: 13px; animation: fade-in .5s var(--ease) both; }
+.apt-race li.me .ar-label { color: #ff9ec0; font-weight: 700; }
+.ar-track { height: 12px; }
+.ar-track i { display: block; height: 100%; min-width: 4px; border-radius: 6px; transform-origin: left; animation: grow-right .9s var(--ease) both; }
+@keyframes grow-right { from { transform: scaleX(0); } to { transform: none; } }
+.apt-race b { text-align: right; color: #fff; font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { .apt-hero, .apt-race li, .ar-track i { animation: none; } .apt-row .track i { transition: none; } }

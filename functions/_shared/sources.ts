@@ -22,6 +22,8 @@ export const SOURCES = {
   deposit: { name: '한국은행 ECOS 예금은행 정기예금 금리(신규취급액)', url: 'https://ecos.bok.or.kr' },
   gni: { name: '한국은행 ECOS 1인당 국민총소득', url: 'https://ecos.bok.or.kr' },
   apt: { name: '한국은행 ECOS 주택매매가격지수(KB, 서울 아파트)', url: 'https://ecos.bok.or.kr' },
+  aptDec: { name: '한국은행 ECOS 주택매매가격지수(KB, 서울 아파트) 12월', url: 'https://ecos.bok.or.kr' },
+  aptAll: { name: '한국은행 ECOS 주택매매가격지수(KB, 전국 아파트)', url: 'https://ecos.bok.or.kr' },
 } as const
 
 /** 1년 이후(maxYear 초과) 값은 지운다: 추계값이 섞이지 않게 */

@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import type { Card } from '../lib/cards'
 import { salaryView } from '../lib/extras'
 import { useCountUp } from '../hooks/useCountUp'
@@ -18,8 +17,7 @@ function Line({ value, unit, text, reduced }: { value: number; unit: string; tex
 }
 
 /** 내 월급을 그해 물가로 바꿔 본다. 입력값은 저장하지 않고 화면에서만 계산한다 */
-export function SalaryBox({ cards, year, reduced }: { cards: Card[]; year: number; reduced: boolean }) {
-  const [text, setText] = useState('')
+export function SalaryBox({ cards, year, reduced, text, setText }: { cards: Card[]; year: number; reduced: boolean; text: string; setText: (t: string) => void }) {
   const man = Number(text.replace(/[^\d]/g, ''))
   const ok = man > 0 && man < 100000
   const s = ok ? salaryView(cards, man) : null

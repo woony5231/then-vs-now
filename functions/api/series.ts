@@ -156,9 +156,16 @@ export const onRequestGet = async (ctx: Ctx) => {
     }],
     [['deposit'], async () => ({ deposit: await ecos(ctx, `121Y002/A/1996/${maxYear}/BEABAA211`, { item1: 'BEABAA211' }) })],
     [['gni'], async () => ({ gni: await ecos(ctx, `200Y101/A/1953/${maxYear}/10106`, { item1: '10106' }) })],
-    [['apt'], async () => {
+    [['apt', 'aptDec'], async () => {
       const monthly = await ecos(ctx, `901Y062/M/198601/${maxYear}12/P63ACA`, { item1: 'P63ACA' }, 'M')
-      return { apt: yearlyAverage(monthly) }
+      // 12월 값: 실제 평균 매매가(기준 시점 12월)를 지수에 맞출 때 쓴다
+      const dec: Series = {}
+      for (const [ym, v] of Object.entries(monthly)) if (ym.endsWith('12')) dec[ym.slice(0, 4)] = v
+      return { apt: yearlyAverage(monthly), aptDec: dec }
+    }],
+    [['aptAll'], async () => {
+      const monthly = await ecos(ctx, `901Y062/M/198601/${maxYear}12/P63AC`, { item1: 'P63AC' }, 'M')
+      return { aptAll: yearlyAverage(monthly) }
     }],
   ]
 

@@ -27,6 +27,7 @@ const ecos901Y062 = {
     row: [
       ...Array.from({ length: 12 }, (_, i) => ({ TIME: `1986${String(i + 1).padStart(2, '0')}`, ITEM_CODE1: 'P63ACA', DATA_VALUE: i < 6 ? '9' : '11' })),
       ...Array.from({ length: 12 }, (_, i) => ({ TIME: `2025${String(i + 1).padStart(2, '0')}`, ITEM_CODE1: 'P63ACA', DATA_VALUE: '100' })),
+      ...Array.from({ length: 12 }, (_, i) => ({ TIME: `2025${String(i + 1).padStart(2, '0')}`, ITEM_CODE1: 'P63AC', DATA_VALUE: '100' })),
     ],
   },
 }
@@ -87,13 +88,13 @@ afterEach(() => {
 })
 
 describe('/api/series', () => {
-  it('카드 자료 22개를 한 번에 돌려준다', async () => {
+  it('카드 자료 24개를 한 번에 돌려준다', async () => {
     const res = await onRequestGet(ctx())
     const body = await res.json()
     expect(body.maxYear).toBe(2025)
     expect(body.failed).toEqual([])
     expect(Object.keys(body.bundle).sort()).toEqual(
-      ['apt', 'births', 'bus', 'cars', 'cpi', 'deposit', 'divorces', 'elderly', 'firstMarriage', 'firstMarriageW', 'gni', 'jjajang', 'lifeExp',
+      ['apt', 'aptAll', 'aptDec', 'births', 'bus', 'cars', 'cpi', 'deposit', 'divorces', 'elderly', 'firstMarriage', 'firstMarriageW', 'gni', 'jjajang', 'lifeExp',
         'marriages', 'minWage', 'movie', 'peers', 'population', 'ramen', 'soju', 'tfr', 'usd'],
     )
     expect(body.bundle.births.series['1985']).toBe(655489)
@@ -131,7 +132,7 @@ describe('/api/series', () => {
   it('ECOS가 실패해도 나머지는 돌려준다', async () => {
     fetchMock.mockImplementation(async (url: string) => respond(url, true))
     const body = await (await onRequestGet(ctx())).json()
-    expect(body.failed).toEqual(['usd', 'deposit', 'gni', 'apt'])
+    expect(body.failed).toEqual(['usd', 'deposit', 'gni', 'apt', 'aptDec', 'aptAll'])
     expect(body.errors.usd).toBe('http 503')
     expect(body.bundle.births).toBeDefined()
     expect(body.bundle.usd).toBeUndefined()
@@ -206,6 +207,6 @@ describe('/api/series', () => {
 
   it('키가 없으면 해당 카드만 실패', async () => {
     const body = await (await onRequestGet(ctx({ KOSIS_KEY, ECOS_KEY: '' }))).json()
-    expect(body.failed).toEqual(['usd', 'deposit', 'gni', 'apt'])
+    expect(body.failed).toEqual(['usd', 'deposit', 'gni', 'apt', 'aptDec', 'aptAll'])
   })
 })

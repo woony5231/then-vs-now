@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import './App.css'
 import { getSeries } from './api/client'
+import { AptSection } from './components/AptSection'
 import { CardDeck } from './components/CardDeck'
 import { FriendCompare } from './components/FriendCompare'
 import { LifeTimeline } from './components/LifeTimeline'
@@ -38,6 +39,7 @@ export default function App() {
   const [year, setYear] = useState<number | null>(yearFromUrl())
   const [storyOpen, setStoryOpen] = useState(false)
   const [tab, setTab] = useState<Group | 'all'>('all')
+  const [salaryText, setSalaryText] = useState('')
   const [friend, setFriend] = useState<number | null>(yearFromUrl('f'))
   // 폰처럼 좁은 화면은 처음부터 한 장씩 넘겨 보기
   const [deck, setDeck] = useState(() => window.matchMedia?.('(max-width: 600px)').matches ?? false)
@@ -172,7 +174,15 @@ export default function App() {
               {gone.map((m) => (m.from ? `${m.label}(${m.from}년부터)` : m.label)).join(', ')}
             </p>
           )}
-          <SalaryBox cards={built.cards} year={year!} reduced={reduced} />
+          <SalaryBox cards={built.cards} year={year!} reduced={reduced} text={salaryText} setText={setSalaryText} />
+          <AptSection
+            bundle={data!.bundle}
+            cards={built.cards}
+            birthYear={year!}
+            maxYear={maxYear}
+            salaryMan={Math.min(99999, Number(salaryText.replace(/[^\d]/g, '')))}
+            reduced={reduced}
+          />
           <FriendCompare
             mine={built.cards}
             myYear={year!}
