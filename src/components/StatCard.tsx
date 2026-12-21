@@ -1,6 +1,6 @@
 import { indexAt, valueAtYear, type Card } from '../lib/cards'
 import { compare } from '../lib/compare'
-import { formatChange, formatValue } from '../lib/format'
+import { formatCardChange, formatChange, formatValue } from '../lib/format'
 import { Gauge } from './charts/Gauge'
 import { Pictogram } from './charts/Pictogram'
 import { Sparkline } from './charts/Sparkline'
@@ -23,10 +23,11 @@ export function StatCard({ card, year, yearF = year, order }: { card: Card; year
       <h3 className="card-label">
         {card.label}
         {card.estimate && <span className="tag">추정</span>}
+        {card.lateStart && <span className="tag">{card.thenYear}년부터</span>}
       </h3>
       <p className="card-now">
         <span className="v">{now}</span>
-        {i > 0 && <span className={`chg ${ch.kind}`}>{card.id === 'cpi' ? `물가 ${formatChange(ch)}` : formatChange(ch)}</span>}
+        {i > 0 && <span className={`chg ${ch.kind}`}>{card.id === 'cpi' ? `물가 ${formatChange(ch)}` : formatCardChange(card.id, v0, v, ch)}</span>}
       </p>
       <p className="card-then">
         {card.thenYear}년 {then}

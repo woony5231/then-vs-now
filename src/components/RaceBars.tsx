@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { echarts } from './echarts'
 import type { Card } from '../lib/cards'
-import { formatChange } from '../lib/format'
+import { formatCardChange } from '../lib/format'
 
 /** 재생이 끝나면 "가장 많이 변한 것" 순위가 막대로 자란다 */
 export function RaceBars({ cards, reduced }: { cards: Card[]; reduced: boolean }) {
@@ -22,7 +22,8 @@ export function RaceBars({ cards, reduced }: { cards: Card[]; reduced: boolean }
       animationDuration: reduced ? 0 : 1800,
       animationDelay: (i: number) => (reduced ? 0 : (rows.length - i) * 140),
       animationEasing: 'cubicOut',
-      grid: { left: 130, right: 90, top: 4, bottom: 4 },
+      // containLabel: 긴 이름이 왼쪽에서 잘리지 않게 이름 폭만큼 자리를 잡는다
+      grid: { left: 4, right: 90, top: 4, bottom: 4, containLabel: true },
       xAxis: { type: 'value', show: false },
       yAxis: { type: 'category', data: rows.map((r) => r.c.label.replace(/ \(.*\)$/, '')), axisLine: { show: false }, axisTick: { show: false },
         axisLabel: { color: '#c9d0f5', fontSize: 12 } },
@@ -34,7 +35,10 @@ export function RaceBars({ cards, reduced }: { cards: Card[]; reduced: boolean }
             { offset: 0, color: 'rgba(255,255,255,.06)' }, { offset: 1, color: r.c.color }]) },
         })),
         label: { show: true, position: 'right', color: '#fff', fontSize: 12,
-          formatter: (p: { dataIndex: number }) => formatChange(rows[p.dataIndex].c.change) },
+          formatter: (p: { dataIndex: number }) => {
+            const c = rows[p.dataIndex].c
+            return formatCardChange(c.id, c.values[0], c.values[c.values.length - 1], c.change)
+          } },
       }],
     })
     const onResize = () => chart.resize()

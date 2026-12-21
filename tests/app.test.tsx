@@ -81,10 +81,10 @@ describe('메인 보드', () => {
     expect(await screen.findByText('막대경주')).toBeTruthy()
   })
 
-  it('자료가 없는 카드는 시작 연도와 함께 알린다', async () => {
+  it('태어난 해 자료가 없는 카드는 자료가 있는 첫 해부터 보여준다', async () => {
     await renderAt('/?y=1985')
-    expect(await screen.findByText(/최저시급\(1988년부터\)/)).toBeTruthy()
-    expect(screen.getByText(/첫 결혼 나이 \(남·여\)\(1990년부터\)/)).toBeTruthy()
+    expect(await screen.findByText('1988년부터')).toBeTruthy()
+    expect(screen.getByText('1990년부터')).toBeTruthy()
   })
 
   it('자동차는 2024년 자료가 마지막이라고 알린다', async () => {

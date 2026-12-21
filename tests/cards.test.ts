@@ -16,11 +16,17 @@ const bundle: SeriesBundle = {
 }
 
 describe('buildCards', () => {
-  it('자료가 있는 카드만 만들고, 없는 카드는 시작 연도와 함께 알린다', () => {
+  it('자료가 있는 카드만 만들고, 자료가 아예 없는 카드는 알린다', () => {
     const { cards, missing } = buildCards(bundle, 1985, 2025)
-    expect(cards.map((c) => c.id)).toEqual(['jjajang', 'cpi', 'births', 'marriages', 'cars'])
-    expect(missing.find((m) => m.id === 'firstMarriage')?.from).toBe(1990)
+    expect(cards.map((c) => c.id)).toEqual(['jjajang', 'cpi', 'births', 'marriages', 'firstMarriage', 'cars'])
     expect(missing.find((m) => m.id === 'usd')?.from).toBeNull()
+  })
+  it('태어난 해 자료가 없으면 자료가 있는 첫 해부터 비교한다', () => {
+    const { cards } = buildCards(bundle, 1985, 2025)
+    const fm = cards.find((c) => c.id === 'firstMarriage')!
+    expect(fm.thenYear).toBe(1990)
+    expect(fm.lateStart).toBe(true)
+    expect(cards.find((c) => c.id === 'births')!.lateStart).toBe(false)
   })
   it('빈 해는 앞 값으로 채운다', () => {
     const births = buildCards(bundle, 1985, 2025).cards.find((c) => c.id === 'births')!
@@ -144,5 +150,14 @@ describe('부드러운 그래프', () => {
       expect(y).toBeLessThanOrEqual(prev + 1e-9) // 계속 올라가는 선(화면 y는 줄어듦)
       prev = y
     }
+  })
+})
+
+describe('formatCardChange', () => {
+  it('나이 카드는 몇 살 늘었는지로 보여준다', async () => {
+    const { formatCardChange } = await import('../src/lib/format')
+    const { compare } = await import('../src/lib/compare')
+    expect(formatCardChange('lifeExp', 71.7, 84.0, compare(71.7, 84.0))).toBe('+12.3세')
+    expect(formatCardChange('cars', 339, 2630, compare(339, 2630))).toBe('7.8배')
   })
 })

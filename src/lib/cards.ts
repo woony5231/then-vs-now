@@ -56,6 +56,8 @@ export type Card = {
   change: Change
   source: Source
   estimate: boolean
+  /** 태어난 해 자료가 없어 더 뒤 해(thenYear)부터 비교하는 카드 */
+  lateStart?: boolean
 }
 
 export type Missing = { id: CardId; label: string; group: Group; from: number | null }
@@ -94,22 +96,25 @@ export function buildCards(bundle: SeriesBundle, thenYear: number, maxYear: numb
     }
     const s = entry.series
     const nowYear = latestYear(s, maxYear)
-    if (valueAt(s, thenYear) === null || nowYear === null || nowYear < thenYear) {
-      missing.push({ id: d.id, label: d.label, group: d.group, from: firstYear(s) })
+    // 그해 자료가 없고 자료가 더 뒤에 시작하면, 자료가 있는 첫 해부터 비교한다 (예: 1950년생 → 1970년부터)
+    const first = firstYear(s)
+    const start = valueAt(s, thenYear) === null && first !== null && first > thenYear ? first : thenYear
+    if (valueAt(s, start) === null || nowYear === null || nowYear < start) {
+      missing.push({ id: d.id, label: d.label, group: d.group, from: first })
       continue
     }
-    let values = window(s, thenYear, nowYear)
+    let values = window(s, start, nowYear)
     if (d.base) values = rebase(values, d.base)
-    const years = values.map((_, i) => thenYear + i)
+    const years = values.map((_, i) => start + i)
     const w = d.id === 'firstMarriage' ? bundle.firstMarriageW : undefined
-    const values2 = w ? window(w.series, thenYear, nowYear) : undefined
+    const values2 = w ? window(w.series, start, nowYear) : undefined
     const change = compare(values[0], values[values.length - 1])
     // 아이콘 그림은 "줄어든 것"에만 어울린다. 늘었으면 꺾은선으로
     const kind: CardKind = d.kind === 'pictogram' && change.kind === 'up' ? 'spark' : d.kind
     cards.push({
       id: d.id, label: d.label, color: d.color, kind, group: d.group, gauge: d.gauge,
-      thenYear, nowYear, years, values, values2, change,
-      source: entry.source, estimate: entry.estimate ?? false,
+      thenYear: start, nowYear, years, values, values2, change,
+      source: entry.source, estimate: entry.estimate ?? false, lateStart: start !== thenYear,
     })
   }
   return { cards, missing }

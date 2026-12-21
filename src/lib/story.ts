@@ -18,7 +18,8 @@ export function peoplePerCar(population: number, carsMan: number): number {
 
 /** 그 연도 카드들로 스토리 최대 5장을 만든다. 자료가 없는 카드는 건너뛴다 */
 export function buildStory(cards: Card[], year: number): Slide[] {
-  const by = (id: string) => cards.find((c) => c.id === id)
+  // 태어난 해보다 뒤부터 시작하는 카드는 "그해/당신 때" 문장과 맞지 않아 쓰지 않는다
+  const by = (id: string) => cards.find((c) => c.id === id && !c.lateStart)
   const out: Slide[] = []
   const births = by('births')
   out.push({

@@ -54,3 +54,13 @@ export function formatChange(c: Change): string {
   if (c.kind === 'up') return c.ratio >= 10 ? `${Math.round(c.ratio)}배` : `${c.ratio.toFixed(1)}배`
   return `${Math.round((1 - c.ratio) * 100)}% 줄었어요`
 }
+
+/** 나이 카드: "1.2배" 대신 몇 살 늘었는지 */
+const AGE_IDS = new Set(['lifeExp', 'firstMarriage'])
+
+export function formatCardChange(id: string, then: number, now: number, c: Change): string {
+  if (!AGE_IDS.has(id)) return formatChange(c)
+  const d = now - then
+  if (Math.abs(d) < 0.05) return '비슷해요'
+  return `${d > 0 ? '+' : '-'}${Math.abs(d).toFixed(1)}세`
+}
