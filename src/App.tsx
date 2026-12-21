@@ -1,13 +1,18 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import './App.css'
 import { getSeries } from './api/client'
+import { LifeTimeline } from './components/LifeTimeline'
+import { QuizBox } from './components/QuizBox'
 import { StarField } from './components/StarField'
 import { StatCard } from './components/StatCard'
+import { Teaser } from './components/Teaser'
 import { Timeline } from './components/Timeline'
 import { YearInput } from './components/YearInput'
 import { usePlayback } from './hooks/usePlayback'
 import { useReducedMotion } from './hooks/useReducedMotion'
 import { buildCards, GROUPS, type Group } from './lib/cards'
+import { burst } from './lib/confetti'
+import { buildQuiz, buildTeasers } from './lib/extras'
 import { buildStory } from './lib/story'
 import type { SeriesResponse } from './lib/types'
 
@@ -59,11 +64,7 @@ export default function App() {
     }
     if (!wasPlaying.current || reduced) return
     wasPlaying.current = false
-    import('canvas-confetti').then(({ default: confetti }) => {
-      const colors = ['#ffd166', '#ef476f', '#06d6a0', '#118ab2', '#ffffff']
-      confetti({ particleCount: 90, spread: 70, origin: { x: 0.2, y: 0.35 }, angle: 60, colors, disableForReducedMotion: true })
-      confetti({ particleCount: 90, spread: 70, origin: { x: 0.8, y: 0.35 }, angle: 120, colors, disableForReducedMotion: true })
-    })
+    burst()
   }, [play.done, showing, reduced])
 
   const pick = (y: number) => {
@@ -72,6 +73,11 @@ export default function App() {
     u.searchParams.set('y', String(y))
     window.history.replaceState(null, '', u)
   }
+
+  const teasers = useMemo(() => (data ? buildTeasers(data.bundle, data.maxYear) : []), [data])
+  const quiz = useMemo(() => (built && valid ? buildQuiz(built.cards, year!) : null), [built, valid, year])
+  // 내 나이 타임라인: 짜장면 → 최저시급 → 물가 순으로 자료가 있는 것
+  const lifeCard = built ? ['jjajang', 'minWage', 'cpi'].map((id) => built.cards.find((c) => c.id === id)).find((c) => !!c) : undefined
 
   const hero = built?.cards.find((c) => c.id === 'births') ?? built?.cards.find((c) => c.id === 'population')
   const badYear = year !== null && !valid
@@ -87,6 +93,7 @@ export default function App() {
         <p className="lead">태어난 해를 넣으면, 그해와 지금을 숫자로 비교해 드려요</p>
         <YearInput min={MIN_YEAR} max={maxYear} value={valid ? year : null} onPick={pick} />
         {badYear && <p className="notice">{MIN_YEAR}년부터 {maxYear}년 사이로 입력해 주세요</p>}
+        {!valid && !badYear && <Teaser items={teasers} reduced={reduced} onPick={pick} />}
       </header>
 
       {status === 'loading' && valid && <p className="notice">통계를 불러오고 있어요…</p>}
@@ -95,6 +102,7 @@ export default function App() {
 
       {built && valid && (
         <main className="board">
+          {quiz && <QuizBox key={year} quiz={quiz} reduced={reduced} />}
           <Timeline from={year!} year={play.year} progress={play.progress} done={play.done} onReplay={play.replay} />
           <button type="button" className="story-open" onClick={() => setStoryOpen(true)}>
             인스타용 스토리 만들기
@@ -104,6 +112,7 @@ export default function App() {
               <HeroChart card={hero} year={play.year} />
             </Suspense>
           )}
+          {lifeCard && <LifeTimeline card={lifeCard} birthYear={year!} />}
           <div className="tabs" role="tablist" aria-label="카드 묶음">
             {tabs.map((t) => (
               <button

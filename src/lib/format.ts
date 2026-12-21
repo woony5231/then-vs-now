@@ -41,7 +41,8 @@ export function formatValue(id: string, v: number): string {
     case 'soju': return `약 ${n0(Math.round(v / 10) * 10)}원`
     case 'movie': return `약 ${n0(Math.round(v / 100) * 100)}원`
     case 'divorces': return `${manCheon(v)} 건`
-    case 'gni': return `${n0(v)}만 원`
+    // 1만 원보다 작은 옛날 값은 원 단위로 (예: 1955년 약 5,300원)
+    case 'gni': return v < 1 ? `약 ${n0(Math.round(v * 100) * 100)}원` : v < 10 ? `${v.toFixed(1)}만 원` : `${n0(v)}만 원`
     case 'deposit': return `${n0(Math.round(v * 100))}만 원`
     case 'apt': return eok(v)
     default: return n0(v)
