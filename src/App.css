@@ -119,13 +119,15 @@
 .life { background: var(--bg-2); border: 1px solid var(--line); border-radius: 18px; padding: 16px; margin: 16px 0; }
 .life h2 { margin: 0 0 12px; font-size: 16px; font-weight: 600; }
 .life-steps { list-style: none; margin: 0; padding: 0; display: flex; gap: 8px; overflow-x: auto; }
-.life-steps li { flex: 1 0 84px; display: flex; flex-direction: column; align-items: center; text-align: center; animation: fade-in .6s var(--ease) both; }
+.life-steps li { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; text-align: center; animation: fade-in .6s var(--ease) both; }
 .life-v { font-size: 14px; font-weight: 700; color: #fff; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .life-bar { height: 110px; width: 28px; margin: 6px 0; display: flex; align-items: flex-end; }
 .life-bar i { display: block; width: 100%; border-radius: 8px 8px 3px 3px; transform-origin: bottom; animation: grow-up .9s var(--ease) both; }
 @keyframes grow-up { from { transform: scaleY(0); } to { transform: none; } }
 .life-label { font-size: 13px; color: var(--ink); }
 .life-year { font-size: 11px; color: var(--faint); }
+@media (max-width: 480px) { .life-v { font-size: 11px; white-space: normal; word-break: keep-all; min-height: 2.6em; display: flex; align-items: flex-end; justify-content: center; }
+  .life-label { font-size: 11px; white-space: nowrap; } .life-year { font-size: 9px; white-space: nowrap; } .life-steps { gap: 4px; } }
 @media (prefers-reduced-motion: reduce) { .teaser-in, .life-steps li, .life-bar i { animation: none; } }
 
 /* 월급 환산 */
@@ -172,14 +174,13 @@
 /* 카드 넘겨 보기 */
 .view-toggle { display: flex; justify-content: center; margin: 8px 0 0; }
 .view-toggle button { background: var(--glass); border: 1px solid var(--line); color: var(--ink); border-radius: 999px; padding: 6px 14px; font-size: 13px; cursor: pointer; }
-.cards.swipe { position: relative; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 12px; padding: 10px 8%; margin: 0 -16px;
+.cards.swipe { position: relative; display: flex; align-items: flex-start; overflow-x: auto; scroll-snap-type: x mandatory; gap: 12px; padding: 10px 8%; margin: 0 -16px;
   scrollbar-width: none; -webkit-overflow-scrolling: touch; }
 .cards.swipe::-webkit-scrollbar { display: none; }
 .cards.swipe .slot { flex: 0 0 84%; scroll-snap-align: center; transition: transform .35s var(--ease), opacity .35s var(--ease);
   transform: scale(.9) rotate(-1.5deg); opacity: .45; }
 .cards.swipe .slot.is-active { transform: none; opacity: 1; }
 .cards.swipe .slot.is-active .card { box-shadow: 0 12px 44px rgba(106,125,255,.3); border-color: var(--line-strong); }
-.cards.swipe .slot .card { height: 100%; box-sizing: border-box; }
 .swipe-nav button:disabled { opacity: .35; cursor: default; }
 .swipe-nav { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 6px; color: var(--quiet); font-size: 13px; }
 .swipe-nav button { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: var(--glass); color: var(--ink); cursor: pointer; }
