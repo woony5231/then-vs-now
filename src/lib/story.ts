@@ -17,7 +17,12 @@ export function peoplePerCar(population: number, carsMan: number): number {
 }
 
 /** 그 연도 카드들로 스토리 최대 5장을 만든다. 자료가 없는 카드는 건너뛴다 */
-export function buildStory(cards: Card[], year: number): Slide[] {
+/** 스토리용 아파트 정보 (AptView에서 필요한 것만) */
+export type StoryApt = { label: string; from: number; to: number; ratio: number; lateStart: boolean; kind: string }
+/** 원 → 3.2억 / 26억 */
+const eokShort = (won: number) => `${(won / 1e8).toFixed(won >= 1e9 ? 0 : 1)}억`
+
+export function buildStory(cards: Card[], year: number, apt: StoryApt | null = null): Slide[] {
   // 태어난 해보다 뒤부터 시작하는 카드는 "그해/당신 때" 문장과 맞지 않아 쓰지 않는다
   const by = (id: string) => cards.find((c) => c.id === id && !c.lateStart)
   const out: Slide[] = []
@@ -49,6 +54,15 @@ export function buildStory(cards: Card[], year: number): Slide[] {
         color: '#e9c46a',
       })
     }
+  }
+
+  if (apt && !apt.lateStart && apt.ratio > 1) {
+    out.push({
+      kicker: `그때 ${apt.label.endsWith('아파트') ? apt.label : apt.label + ' 아파트'} (34평)`,
+      big: eokShort(apt.from),
+      body: `지금은 약 ${eokShort(apt.to)}. ${apt.ratio >= 10 ? Math.round(apt.ratio) : apt.ratio.toFixed(1)}배가 됐어요.${apt.kind === 'deal' && year < 2006 ? ' (2006년 전은 추정)' : ''}`,
+      color: '#ff7aa2',
+    })
   }
 
   if (births && births.change.kind === 'down') {
@@ -83,7 +97,7 @@ export function buildStory(cards: Card[], year: number): Slide[] {
       color: '#4fd1c5',
     })
   }
-  return out.slice(0, 5)
+  return out.slice(0, 6)
 }
 
 /** 글자를 maxWidth에 맞게 줄바꿈한다 (한글은 글자 단위, 띄어쓰기 우선) */

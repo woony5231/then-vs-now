@@ -1,7 +1,7 @@
 import { lazy, Suspense, useState } from 'react'
 import type { Card } from '../lib/cards'
-import regionJson from '../../shared/data/apt-regions.json'
-import { APT_REF, aptRace, aptView, incomeYears, regionBars, TOP, type RegionData, type RegionKey, yearsToBuy } from '../lib/apt'
+import { initialRegion, REGION_DATA as DATA } from '../lib/aptRegion'
+import { APT_REF, aptRace, aptView, incomeYears, regionBars, TOP, type RegionKey, yearsToBuy } from '../lib/apt'
 import { lifeMilestones } from '../lib/extras'
 import { formatValue } from '../lib/format'
 import type { SeriesBundle } from '../lib/types'
@@ -9,16 +9,7 @@ import { useCountUp } from '../hooks/useCountUp'
 
 const CapitalMap = lazy(() => import('./CapitalMap').then((m) => ({ default: m.CapitalMap })))
 const eokText = (v: number) => formatValue('apt', v)
-const DATA: RegionData | null = (regionJson as unknown as RegionData).regions?.length ? (regionJson as unknown as RegionData) : null
 const fx = (v: number) => (v >= 10 ? Math.round(v).toLocaleString('ko-KR') : v.toFixed(1))
-
-function initialRegion(): { top: RegionKey; sub: RegionKey } {
-  const r = new URLSearchParams(window.location.search).get('r') ?? ''
-  if (r === 'all' || r === 'gg') return { top: r, sub: '' }
-  const hit = DATA?.regions.find((x) => x.id === r)
-  if (hit) return { top: hit.sido === '서울' ? 'seoul' : 'gg', sub: hit.id }
-  return { top: 'seoul', sub: '' }
-}
 
 function Big({ value, reduced }: { value: number; reduced: boolean }) {
   return <>{eokText(useCountUp(value, reduced, 1200))}</>
@@ -138,7 +129,7 @@ export function AptSection({ bundle, cards, birthYear, maxYear, salaryMan, reduc
                   maxYear={maxYear}
                   reduced={reduced}
                   onPick={(id) => {
-                    const r = DATA.regions.find((x) => x.id === id)!
+                    const r = DATA!.regions.find((x) => x.id === id)!
                     const t = r.sido === '서울' ? 'seoul' : 'gg'
                     setTopState(t)
                     setSubState(id)

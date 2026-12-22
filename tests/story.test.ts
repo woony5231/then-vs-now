@@ -26,6 +26,14 @@ describe('buildStory', () => {
     expect(s[3].body).toContain('약 2명에 한 대꼴')
     expect(s[4].body).toBe('당신이 태어날 땐 68.9세였어요. 15.1년이 늘었어요.')
   })
+  it('아파트 장면은 짜장면 다음에, 2006년 전 실거래는 추정 표시', () => {
+    const { cards } = buildCards(bundle, 1985, 2025)
+    const s = buildStory(cards, 1985, { label: '서울 강남구 아파트', from: 3.2e8, to: 2.6e9, ratio: 8.1, lateStart: false, kind: 'deal' })
+    expect(s).toHaveLength(6)
+    expect(s[2].kicker).toBe('그때 서울 강남구 아파트 (34평)')
+    expect(s[2].big).toBe('3.2억')
+    expect(s[2].body).toBe('지금은 약 26억. 8.1배가 됐어요. (2006년 전은 추정)')
+  })
   it('자료가 없는 카드는 문장에서 빠진다', () => {
     const { cards } = buildCards({ births: bundle.births }, 1985, 2025)
     const s = buildStory(cards, 1985)

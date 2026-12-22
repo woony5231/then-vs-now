@@ -23,6 +23,7 @@
 - 2026-12-22: 구·시별 아파트값 배포. 서울 25개 구·경기 28개 시, 2006~ 국토부 실거래가(전용 84㎡ 환산 중위값), 그 전은 지수로 이어 붙인 추정. 수집 `scripts/apt-collect.ts`(키는 `.dev.vars`의 MOLIT_KEY, 상세 자료 서비스가 열림), 원자료 `.cache/apt/`(git 제외), 결과 `shared/data/apt-regions.json`. 화성·부천은 옛 거래도 새 구 코드로 나온다.
 - 2026-12-22: 서울·경기 34평 집값 지도(CapitalMap, 경계 `shared/data/capital-map.json` = 통계청 SGIS 2018, 공공누리 1유형, southkorea-maps에서 서울·경기만 잘라 SVG로), 2024~2025년생 안내, 아파트 지역 `?r=` 주소 저장.
 - 2026-12-22: 2차 점검 반영. 위에 붙는 바로가기 칩, 지도 키보드 선택, 5자리 이상 연도도 안내 문구.
+- 2026-12-22: 인스타 스토리에 고른 지역 아파트값 장면 추가(최대 6장, `src/lib/aptRegion.ts`).
 - 다음 할 일: 한 달에 한 번 쯤 수집 다시 실행(받은 달은 건너뜀) 후 커밋·배포. 실행(프록시 환경):
   `$env:NODE_USE_ENV_PROXY=1; $env:HTTPS_PROXY="http://192.168.49.1:8282"; node scripts/apt-collect.ts`
   그다음 카톡 링크 미리보기 확인, `APT_REF` 연 1회 갱신, 관리비(K-apt 단지별 → 구 평균)는 선택.

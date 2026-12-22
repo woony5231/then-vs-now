@@ -17,6 +17,7 @@ import { useReducedMotion } from './hooks/useReducedMotion'
 import { buildCards, GROUPS, type Group } from './lib/cards'
 import { burst } from './lib/confetti'
 import { buildQuiz, buildTeasers } from './lib/extras'
+import { storyApt } from './lib/aptRegion'
 import { buildStory } from './lib/story'
 import type { SeriesResponse } from './lib/types'
 
@@ -219,7 +220,7 @@ export default function App() {
 
       {storyOpen && built && valid && (
         <Suspense fallback={null}>
-          <StoryViewer slides={buildStory(built.cards, year!)} year={year!} reduced={reduced} onClose={() => setStoryOpen(false)} />
+          <StoryViewer slides={buildStory(built.cards, year!, data ? storyApt(data.bundle, year!, data.maxYear) : null)} year={year!} reduced={reduced} onClose={() => setStoryOpen(false)} />
         </Suspense>
       )}
 
