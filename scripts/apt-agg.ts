@@ -6,7 +6,8 @@ export type Page = { deals: Deal[]; total: number }
 const tag = (xml: string, name: string) => xml.match(new RegExp(`<${name}>\\s*([^<]*?)\\s*</${name}>`))?.[1]
 
 /** 응답 한 쪽. 해제(취소)된 거래는 뺀다. 오류면 코드와 짧은 메시지로 던진다(키·주소는 넣지 않음) */
-export function parsePage(xml: string): Page {
+/** kind 'rent' = 전월세 자료: 월세 없는 전세만, 보증금을 가격으로 본다 */
+export function parsePage(xml: string, kind: 'trade' | 'rent' = 'trade'): Page {
   const code = tag(xml, 'resultCode') ?? tag(xml, 'returnReasonCode')
   if (code && !/^0+$/.test(code)) {
     const msg = tag(xml, 'resultMsg') ?? tag(xml, 'returnAuthMsg') ?? ''
@@ -16,7 +17,8 @@ export function parsePage(xml: string): Page {
   for (const m of xml.matchAll(/<item>([\s\S]*?)<\/item>/g)) {
     const it = m[1]
     if ((tag(it, 'cdealType') ?? '').trim() === 'O') continue
-    const price = Number((tag(it, 'dealAmount') ?? '').replace(/,/g, ''))
+    if (kind === 'rent' && Number((tag(it, 'monthlyRent') ?? '0').replace(/,/g, '')) > 0) continue
+    const price = Number((tag(it, kind === 'rent' ? 'deposit' : 'dealAmount') ?? '').replace(/,/g, ''))
     const area = Number(tag(it, 'excluUseAr'))
     const year = Number(tag(it, 'dealYear'))
     if (price > 0 && area > 10 && year > 1990) deals.push({ year, area, price })

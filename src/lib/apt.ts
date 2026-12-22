@@ -6,7 +6,10 @@ export type RegionData = {
   source: { name: string; url: string }
   updated: string
   totals: Record<string, Series>
-  regions: { id: string; sido: string; name: string; series: Series }[]
+  regions: { id: string; sido: string; name: string; series: Series; rent?: Series }[]
+  /** 전세 보증금 (84㎡ 환산). 전월세 자료를 받았을 때만 */
+  rentTotals?: Record<string, Series>
+  rentSource?: { name: string; url: string }
 }
 
 /** 'seoul' | 'all' | 'gg'(경기 전체) | 구·시 id */
@@ -117,6 +120,27 @@ export function regionBars(data: RegionData | null, key: RegionKey, maxYear = In
     { label: '경기 전체', value: data.totals['경기']?.[year], me: key === 'gg' },
   ]
   return rows.filter((x): x is { label: string; value: number; me: boolean } => typeof x.value === 'number')
+}
+
+export type RentView = { label: string; firstYear: number; first: number; year: number; now: number; sale: number | null; pct: number | null; firstPct: number | null }
+
+/** 전세: 2011년쯤 → 최근 해, 같은 해 매매가 대비 % (전세가율) */
+export function rentView(data: RegionData | null, key: RegionKey, maxYear: number): RentView | null {
+  if (!data?.rentTotals) return null
+  const r = data.regions.find((x) => x.id === key)
+  const pair: [string, Series | undefined, Series | undefined] | null = r
+    ? [r.name, r.rent, r.series]
+    : key === 'seoul' ? ['서울 전체', data.rentTotals['서울'], data.totals['서울']]
+    : key === 'gg' ? ['경기 전체', data.rentTotals['경기'], data.totals['경기']]
+    : null
+  if (!pair || !pair[1]) return null
+  const [label, rent, sale] = pair
+  const ys = yrs(rent).filter((y) => y <= maxYear)
+  if (ys.length < 2) return null
+  const firstYear = ys[0]
+  const year = ys[ys.length - 1]
+  const pctOf = (y: number) => (sale?.[y] ? Math.round((rent[y] / sale[y]) * 100) : null)
+  return { label, firstYear, first: rent[firstYear], year, now: rent[year], sale: sale?.[year] ?? null, pct: pctOf(year), firstPct: pctOf(firstYear) }
 }
 
 /** 소득으로 집을 사려면 몇 년 (한 푼도 안 쓰고 모은다고 칠 때). 연 소득은 원 */

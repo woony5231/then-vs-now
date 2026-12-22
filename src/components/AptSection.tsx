@@ -1,7 +1,7 @@
 import { lazy, Suspense, useState } from 'react'
 import type { Card } from '../lib/cards'
 import { initialRegion, REGION_DATA as DATA } from '../lib/aptRegion'
-import { APT_REF, aptRace, aptView, incomeYears, regionBars, TOP, type RegionKey, yearsToBuy } from '../lib/apt'
+import { APT_REF, aptRace, aptView, incomeYears, regionBars, rentView, TOP, type RegionKey, yearsToBuy } from '../lib/apt'
 import { lifeMilestones } from '../lib/extras'
 import { formatValue } from '../lib/format'
 import type { SeriesBundle } from '../lib/types'
@@ -41,6 +41,7 @@ export function AptSection({ bundle, cards, birthYear, maxYear, salaryMan, reduc
   const sido = TOP.find((t) => t.id === top)?.sido
   const subs = DATA && sido ? DATA.regions.filter((r) => r.sido === sido) : []
   const bars = regionBars(DATA, region, maxYear)
+  const rent = rentView(DATA, region, maxYear)
   const barMax = Math.max(1, ...bars.map((b) => b.value))
   const gni = cards.find((c) => c.id === 'gni')
   const inc = v ? incomeYears(v, gni) : null
@@ -185,8 +186,31 @@ export function AptSection({ bundle, cards, birthYear, maxYear, salaryMan, reduc
               </ul>
             </div>
           )}
+          {rent && (
+            <div className="apt-block">
+              <h3>🔑 사지 않고 전세로 살면? ({rent.label}, 34평)</h3>
+              <div className="rent-grid">
+                <div><span>{rent.firstYear}년 전세</span><b>{eokText(rent.first).replace(' 원', '')}</b></div>
+                <div className="now"><span>{rent.year}년 전세</span><b>{eokText(rent.now).replace(' 원', '')}</b></div>
+                {rent.pct !== null && (
+                  <div><span>매매가의</span><b>{rent.pct}%</b></div>
+                )}
+              </div>
+              {rent.pct !== null && (
+                <div className="rent-bar" aria-hidden="true">
+                  <i style={{ width: `${Math.min(100, rent.pct)}%` }} />
+                  <span>전세 {rent.pct}%</span>
+                </div>
+              )}
+              <p className="apt-note">
+                {rent.firstYear}년보다 {(rent.now / rent.first).toFixed(1)}배가 됐어요.
+                {rent.firstPct !== null && rent.pct !== null && ` 전세가율(매매가 대비 전세 비율)은 ${rent.firstPct}% → ${rent.pct}%예요.`}
+                {' '}월세 없는 전세 계약만, 전용 84㎡로 맞춘 중위 보증금이에요.
+              </p>
+            </div>
+          )}
           <a className="card-src" href={v.kind === 'deal' ? DATA!.source.url : v.kind === 'kb' ? APT_REF.source.url : 'https://ecos.bok.or.kr'} target="_blank" rel="noreferrer">
-            출처: {v.kind === 'deal' ? `${DATA!.source.name} · 한국은행 ECOS 주택매매가격지수(KB)` : `한국은행 ECOS 주택매매가격지수(KB)${v.kind === 'kb' ? ` × ${APT_REF.source.name}` : ''}`}
+            출처: {v.kind === 'deal' ? `${DATA!.source.name}${rent && DATA!.rentSource ? ` · ${DATA!.rentSource.name}` : ''} · 한국은행 ECOS 주택매매가격지수(KB)` : `한국은행 ECOS 주택매매가격지수(KB)${v.kind === 'kb' ? ` × ${APT_REF.source.name}` : ''}`}
           </a>
         </>
       )}

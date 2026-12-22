@@ -24,6 +24,7 @@
 - 2026-12-22: 서울·경기 34평 집값 지도(CapitalMap, 경계 `shared/data/capital-map.json` = 통계청 SGIS 2018, 공공누리 1유형, southkorea-maps에서 서울·경기만 잘라 SVG로), 2024~2025년생 안내, 아파트 지역 `?r=` 주소 저장.
 - 2026-12-22: 2차 점검 반영. 위에 붙는 바로가기 칩, 지도 키보드 선택, 5자리 이상 연도도 안내 문구.
 - 2026-12-22: 인스타 스토리에 고른 지역 아파트값 장면 추가(최대 6장, `src/lib/aptRegion.ts`).
+- 2026-12-22: 전세 준비(배포 전). `node scripts/apt-collect.ts --rent` 로 .cache/rent 에 받고, 같은 apt-regions.json 에 rent/rentTotals 로 들어간다. 화면은 자료가 있을 때만 "🔑 전세로 살면?" 칸. 전월세 서비스 활용신청 승인 대기.
 - 다음 할 일: 한 달에 한 번 쯤 수집 다시 실행(받은 달은 건너뜀) 후 커밋·배포. 실행(프록시 환경):
   `$env:NODE_USE_ENV_PROXY=1; $env:HTTPS_PROXY="http://192.168.49.1:8282"; node scripts/apt-collect.ts`
   그다음 카톡 링크 미리보기 확인, `APT_REF` 연 1회 갱신, 관리비(K-apt 단지별 → 구 평균)는 선택.

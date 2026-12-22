@@ -41,3 +41,14 @@ describe('REGION_DEFS', () => {
     expect(new Set(codes).size).toBe(codes.length)
   })
 })
+
+describe('전세 자료', () => {
+  it('월세 있는 계약은 빼고 보증금을 가격으로', () => {
+    const xml = `<response><header><resultCode>000</resultCode></header><body><items>
+      <item><deposit>50,000</deposit><monthlyRent>0</monthlyRent><excluUseAr>84.9</excluUseAr><dealYear>2024</dealYear></item>
+      <item><deposit>10,000</deposit><monthlyRent>150</monthlyRent><excluUseAr>84.9</excluUseAr><dealYear>2024</dealYear></item>
+    </items><totalCount>2</totalCount></body></response>`
+    const p = parsePage(xml, 'rent')
+    expect(p.deals).toEqual([{ year: 2024, area: 84.9, price: 50000 }])
+  })
+})

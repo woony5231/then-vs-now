@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Card } from '../src/lib/cards'
 import { compare } from '../src/lib/compare'
-import { APT_REF, aptRace, aptView, incomeYears, regionBars, type RegionData } from '../src/lib/apt'
+import { APT_REF, aptRace, aptView, incomeYears, regionBars, rentView, type RegionData } from '../src/lib/apt'
 import type { SeriesBundle } from '../src/lib/types'
 
 const src = { name: 't', url: 'https://example.com' }
@@ -77,5 +77,23 @@ describe('구·시별', () => {
   it('우리 구 vs 서울 vs 경기', () => {
     expect(regionBars(data, '11680').map((r) => r.label)).toEqual(['강남구', '서울 전체', '경기 전체'])
     expect(regionBars(null, '11680')).toEqual([])
+  })
+})
+
+describe('rentView', () => {
+  const d: RegionData = {
+    source: { name: 's', url: 'https://x' },
+    updated: '2026-12-22',
+    totals: { 서울: { 2011: 500, 2025: 1000 } },
+    rentTotals: { 서울: { 2011: 250, 2025: 600 } },
+    regions: [{ id: '11680', sido: '서울', name: '강남구', series: { 2011: 1000, 2025: 2000 }, rent: { 2011: 600, 2025: 1000 } }],
+  }
+  it('구: 처음 해 → 최근 해, 전세가율', () => {
+    expect(rentView(d, '11680', 2025)).toEqual({ label: '강남구', firstYear: 2011, first: 600, year: 2025, now: 1000, sale: 2000, pct: 50, firstPct: 60 })
+  })
+  it('서울 전체, 전세 자료가 없으면 null', () => {
+    expect(rentView(d, 'seoul', 2025)?.pct).toBe(60)
+    expect(rentView(d, 'all', 2025)).toBeNull()
+    expect(rentView({ ...d, rentTotals: undefined }, '11680', 2025)).toBeNull()
   })
 })
