@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import type { Card } from '../lib/cards'
 import regionJson from '../../shared/data/apt-regions.json'
 import { APT_REF, aptRace, aptView, incomeYears, regionBars, TOP, type RegionData, type RegionKey, yearsToBuy } from '../lib/apt'
@@ -7,6 +7,7 @@ import { formatValue } from '../lib/format'
 import type { SeriesBundle } from '../lib/types'
 import { useCountUp } from '../hooks/useCountUp'
 
+const CapitalMap = lazy(() => import('./CapitalMap').then((m) => ({ default: m.CapitalMap })))
 const eokText = (v: number) => formatValue('apt', v)
 const DATA: RegionData | null = (regionJson as unknown as RegionData).regions?.length ? (regionJson as unknown as RegionData) : null
 const fx = (v: number) => (v >= 10 ? Math.round(v).toLocaleString('ko-KR') : v.toFixed(1))
@@ -127,6 +128,26 @@ export function AptSection({ bundle, cards, birthYear, maxYear, salaryMan, reduc
             </div>
           )}
 
+          {DATA && (
+            <div className="apt-block">
+              <h3>🗺️ 서울·경기 34평 아파트값 지도</h3>
+              <Suspense fallback={<div className="cmap-wait" aria-hidden="true" />}>
+                <CapitalMap
+                  data={DATA}
+                  selected={sub}
+                  maxYear={maxYear}
+                  reduced={reduced}
+                  onPick={(id) => {
+                    const r = DATA.regions.find((x) => x.id === id)!
+                    const t = r.sido === '서울' ? 'seoul' : 'gg'
+                    setTopState(t)
+                    setSubState(id)
+                    remember(id)
+                  }}
+                />
+              </Suspense>
+            </div>
+          )}
           {race.length > 1 && (
             <div className="apt-block">
               <h3>🏁 {v.start}년부터 지금까지 몇 배 올랐나</h3>

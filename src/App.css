@@ -228,3 +228,20 @@
 /* 최근에 태어났을 때 안내 */
 .recent-note { margin: 20px 0 0; padding: 14px 16px; border-radius: 16px; border: 1px solid var(--line); background: var(--glass); color: var(--ink); font-size: 14px; line-height: 1.6; text-align: center; }
 .recent-chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 10px; }
+
+/* 집값 지도 */
+.cmap svg { display: block; width: 100%; max-width: 520px; margin: 0 auto; height: auto; }
+.cmap-wait { height: 320px; border-radius: 14px; background: var(--glass); }
+.cmap-area { stroke: #070a1a; stroke-width: 1; transition: fill .45s ease; }
+.cmap-area.has { cursor: pointer; }
+.cmap-area.has:hover { stroke: #fff; stroke-width: 1.5; }
+.cmap-area.sel { stroke: #fff; stroke-width: 2.5; }
+.cmap-pin rect { fill: rgba(7, 10, 26, .88); stroke: #fff; stroke-width: 1; }
+.cmap-pin text { fill: #fff; font-size: 14px; font-weight: 700; text-anchor: middle; }
+.cmap-ctl { display: flex; align-items: center; gap: 10px; max-width: 520px; margin: 10px auto 0; }
+.cmap-ctl button { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line-strong); background: var(--glass); color: #fff; cursor: pointer; flex: none; }
+.cmap-ctl input { flex: 1; accent-color: #ff7aa2; }
+.cmap-ctl b { min-width: 56px; text-align: right; font-variant-numeric: tabular-nums; }
+.cmap-legend { display: flex; align-items: center; gap: 8px; max-width: 520px; margin: 8px auto 0; font-size: 12px; color: var(--quiet); }
+.cmap-legend i { flex: 1; height: 8px; border-radius: 4px; background: linear-gradient(90deg, rgb(30,40,110), rgb(120,90,230), rgb(255,110,160), rgb(255,214,102)); }
+@media (prefers-reduced-motion: reduce) { .cmap-area { transition: none; } }
