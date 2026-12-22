@@ -85,18 +85,31 @@ export function aptView(bundle: SeriesBundle, key: RegionKey, birthYear: number,
   const now = Math.min(maxYear, Math.max(...yrs(s)))
   const start = Math.max(birthYear, first(s))
   if (start >= now) return null
+  // 거래가 적어 빠진 해는 앞뒤 해로 이어 채운다 (나이별 막대가 해마다 한 칸씩이라)
   const years: number[] = []
-  for (let y = start; y <= now; y++) if (s[y] !== undefined) years.push(y)
+  const filled: Series = {}
+  for (let y = start; y <= now; y++) {
+    if (s[y] !== undefined) filled[y] = s[y]
+    else {
+      let a = y - 1
+      while (a >= start && s[a] === undefined) a--
+      let b = y + 1
+      while (b <= now && s[b] === undefined) b++
+      if (a < start || b > now) continue
+      filled[y] = s[a] + ((s[b] - s[a]) * (y - a)) / (b - a)
+    }
+    years.push(y)
+  }
   const scale = r.priced ? 1 : 100_000_000 / s[start]
-  const values = years.map((y) => s[y] * scale)
+  const values = years.map((y) => filled[y] * scale)
   return { key, label: r.label, kind: r.kind, start, now, lateStart: start !== birthYear, ratio: s[now] / s[start], years, values, priced: r.priced, firstReal: r.firstReal }
 }
 
 /** 같은 해 84㎡ 값으로 우리 지역 vs 서울 vs 경기 (실거래 자료가 있을 때만) */
-export function regionBars(data: RegionData | null, key: RegionKey): { label: string; value: number; me: boolean }[] {
+export function regionBars(data: RegionData | null, key: RegionKey, maxYear = Infinity): { label: string; value: number; me: boolean }[] {
   if (!data) return []
   const r = data.regions.find((x) => x.id === key)
-  const year = Math.max(...[r?.series, data.totals['서울'], data.totals['경기']].flatMap((s) => (s ? yrs(s) : [])))
+  const year = Math.max(...[r?.series, data.totals['서울'], data.totals['경기']].flatMap((s) => (s ? yrs(s).filter((y) => y <= maxYear) : [])))
   if (!Number.isFinite(year)) return []
   const rows = [
     ...(r ? [{ label: r.name, value: r.series[year], me: true }] : []),

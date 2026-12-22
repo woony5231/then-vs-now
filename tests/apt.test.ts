@@ -68,6 +68,12 @@ describe('구·시별', () => {
     const v = aptView(bundle, 'gg', 2000, 2025, data)!
     expect(v.values[0]).toBeCloseTo((400_000_000 * 34) / 40)
   })
+  it('거래가 적어 빠진 해는 앞뒤로 채운다', () => {
+    const gap: RegionData = { ...data, regions: [{ id: 'x', sido: '경기', name: '과천시', series: { 2006: 100, 2008: 300, 2025: 500 } }] }
+    const v = aptView(bundle, 'x', 2006, 2025, gap)!
+    expect(v.years.slice(0, 3)).toEqual([2006, 2007, 2008])
+    expect(v.values[1]).toBe(200)
+  })
   it('우리 구 vs 서울 vs 경기', () => {
     expect(regionBars(data, '11680').map((r) => r.label)).toEqual(['강남구', '서울 전체', '경기 전체'])
     expect(regionBars(null, '11680')).toEqual([])

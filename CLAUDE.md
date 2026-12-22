@@ -20,7 +20,7 @@
 - 2026-12-21: 옛날 국민소득 원 단위 표시, 첫 화면 예시 문구(Teaser), 내 나이로 본 짜장면값(LifeTimeline), 맞혀 보기 퀴즈(QuizBox) 추가. 로직은 `src/lib/extras.ts`.
 - 2026-12-21: 월급 환산(SalaryBox, 입력값 저장 안 함), 친구와 비교(FriendCompare, 주소 `?f=연도`), 카드 한 장씩 넘겨 보기(CardDeck, 폰은 기본) 추가.
 - 2026-12-21: 아파트 섹션(AptSection, 로직 `src/lib/apt.ts`) 추가. 서울/전국 고르기, 집 사려면 몇 년(국민소득·내 월급), 다른 물가와 경주, 나이별 아파트값. 서버가 `aptAll`(전국 아파트 지수)·`aptDec`(서울 12월 지수)를 더 돌려준다. 서울 실제 가격은 `APT_REF`(KB 2025년 12월 평균 15억 810만 원) × 지수 비율로 추정하니, 해가 바뀌면 기준값을 새 KB 발표로 갱신할 것.
-- 2026-12-21: 구·시별 아파트값 준비(커밋됨, 아직 배포 안 함). 수집 `scripts/apt-collect.ts`(키는 `.dev.vars`의 MOLIT_KEY, 상세 자료 서비스(RTMSDataSvcAptTradeDev)가 열림), 받은 원자료는 `.cache/apt/`(git 제외), 결과는 `shared/data/apt-regions.json`. 약 1만 6,600건 중 9,900건쯤 받고 멈춤.
-- 다음 할 일: 수집 이어 받기 → 결과 확인 → 배포. 실행(프록시 환경):
+- 2026-12-22: 구·시별 아파트값 배포. 서울 25개 구·경기 28개 시, 2006~ 국토부 실거래가(전용 84㎡ 환산 중위값), 그 전은 지수로 이어 붙인 추정. 수집 `scripts/apt-collect.ts`(키는 `.dev.vars`의 MOLIT_KEY, 상세 자료 서비스가 열림), 원자료 `.cache/apt/`(git 제외), 결과 `shared/data/apt-regions.json`. 화성·부천은 옛 거래도 새 구 코드로 나온다.
+- 다음 할 일: 한 달에 한 번 쯤 수집 다시 실행(받은 달은 건너뜀) 후 커밋·배포. 실행(프록시 환경):
   `$env:NODE_USE_ENV_PROXY=1; $env:HTTPS_PROXY="http://192.168.49.1:8282"; node scripts/apt-collect.ts`
   그다음 카톡 링크 미리보기 확인, `APT_REF` 연 1회 갱신, 관리비(K-apt 단지별 → 구 평균)는 선택.

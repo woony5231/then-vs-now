@@ -32,7 +32,7 @@ export function AptSection({ bundle, cards, birthYear, maxYear, salaryMan, reduc
   const tops = TOP.filter((t) => t.id !== 'gg' || !!DATA?.totals['경기'])
   const sido = TOP.find((t) => t.id === top)?.sido
   const subs = DATA && sido ? DATA.regions.filter((r) => r.sido === sido) : []
-  const bars = regionBars(DATA, region)
+  const bars = regionBars(DATA, region, maxYear)
   const barMax = Math.max(1, ...bars.map((b) => b.value))
   const gni = cards.find((c) => c.id === 'gni')
   const inc = v ? incomeYears(v, gni) : null
@@ -145,7 +145,7 @@ export function AptSection({ bundle, cards, birthYear, maxYear, salaryMan, reduc
           )}
           {bars.length > 1 && (
             <div className="apt-block">
-              <h3>📍 같은 34평이면 어디가 얼마? (가장 최근 해)</h3>
+              <h3>📍 같은 34평이면 어디가 얼마? ({maxYear}년)</h3>
               <ul className="apt-race">
                 {bars.map((b, i) => (
                   <li key={b.label} className={b.me ? 'me' : ''} style={{ animationDelay: `${i * 0.08}s` }}>
