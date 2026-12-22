@@ -127,7 +127,7 @@
 .life-label { font-size: 13px; color: var(--ink); }
 .life-year { font-size: 11px; color: var(--faint); }
 @media (max-width: 480px) { .life-v { font-size: 11px; white-space: normal; word-break: keep-all; min-height: 2.6em; display: flex; align-items: flex-end; justify-content: center; }
-  .life-label { font-size: 11px; white-space: nowrap; } .life-year { font-size: 9px; white-space: nowrap; } .life-steps { gap: 4px; } }
+  .life-label { font-size: 11px; white-space: nowrap; } .life-year { font-size: 11px; line-height: 1.3; } .life-steps { gap: 4px; } }
 @media (prefers-reduced-motion: reduce) { .teaser-in, .life-steps li, .life-bar i { animation: none; } }
 
 /* 월급 환산 */
@@ -224,3 +224,7 @@
 @keyframes grow-right { from { transform: scaleX(0); } to { transform: none; } }
 .apt-race b { text-align: right; color: #fff; font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: reduce) { .apt-hero, .apt-race li, .ar-track i { animation: none; } .apt-row .track i { transition: none; } }
+
+/* 최근에 태어났을 때 안내 */
+.recent-note { margin: 20px 0 0; padding: 14px 16px; border-radius: 16px; border: 1px solid var(--line); background: var(--glass); color: var(--ink); font-size: 14px; line-height: 1.6; text-align: center; }
+.recent-chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 10px; }

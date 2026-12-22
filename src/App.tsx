@@ -96,7 +96,9 @@ export default function App() {
   )
 
   const teasers = useMemo(() => (data ? buildTeasers(data.bundle, data.maxYear) : []), [data])
-  const quiz = useMemo(() => (built && valid ? buildQuiz(built.cards, year!) : null), [built, valid, year])
+  // 최근 2년 안에 태어났으면 비교할 시간이 짧다: 퀴즈는 빼고 안내
+  const tooRecent = valid && year! >= maxYear - 1
+  const quiz = useMemo(() => (built && valid && !tooRecent ? buildQuiz(built.cards, year!) : null), [built, valid, year, tooRecent])
   // 내 나이 타임라인: 짜장면 → 최저시급 → 물가 순으로 자료가 있는 것
   const lifeCard = built ? ['jjajang', 'minWage', 'cpi'].map((id) => built.cards.find((c) => c.id === id)).find((c) => !!c) : undefined
 
@@ -123,6 +125,16 @@ export default function App() {
 
       {built && valid && (
         <main className="board">
+          {tooRecent && (
+            <p className="recent-note">
+              👶 {year}년생은 아직 비교할 시간이 짧아요. 부모님이나 형제의 태어난 해를 넣으면 훨씬 큰 변화를 볼 수 있어요.
+              <span className="recent-chips">
+                {[1965, 1975, 1985, 1995].map((y) => (
+                  <button key={y} type="button" className="chip" onClick={() => pick(y)}>{y}년생으로 보기</button>
+                ))}
+              </span>
+            </p>
+          )}
           {quiz && <QuizBox key={year} quiz={quiz} reduced={reduced} />}
           <Timeline from={year!} year={play.year} progress={play.progress} done={play.done} onReplay={play.replay} />
           <button type="button" className="story-open" onClick={() => setStoryOpen(true)}>

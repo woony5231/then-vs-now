@@ -11,6 +11,14 @@ const eokText = (v: number) => formatValue('apt', v)
 const DATA: RegionData | null = (regionJson as unknown as RegionData).regions?.length ? (regionJson as unknown as RegionData) : null
 const fx = (v: number) => (v >= 10 ? Math.round(v).toLocaleString('ko-KR') : v.toFixed(1))
 
+function initialRegion(): { top: RegionKey; sub: RegionKey } {
+  const r = new URLSearchParams(window.location.search).get('r') ?? ''
+  if (r === 'all' || r === 'gg') return { top: r, sub: '' }
+  const hit = DATA?.regions.find((x) => x.id === r)
+  if (hit) return { top: hit.sido === '서울' ? 'seoul' : 'gg', sub: hit.id }
+  return { top: 'seoul', sub: '' }
+}
+
 function Big({ value, reduced }: { value: number; reduced: boolean }) {
   return <>{eokText(useCountUp(value, reduced, 1200))}</>
 }
@@ -24,8 +32,16 @@ export function AptSection({ bundle, cards, birthYear, maxYear, salaryMan, reduc
   salaryMan: number
   reduced: boolean
 }) {
-  const [top, setTop] = useState<RegionKey>('seoul')
-  const [sub, setSub] = useState<RegionKey>('')
+  const [top, setTopState] = useState<RegionKey>(() => initialRegion().top)
+  const [sub, setSubState] = useState<RegionKey>(() => initialRegion().sub)
+  // 고른 지역은 주소(?r=)에 남겨서 링크로 공유해도 그대로 보이게 한다
+  const remember = (key: RegionKey) => {
+    const u = new URL(window.location.href)
+    if (key === 'seoul') u.searchParams.delete('r')
+    else u.searchParams.set('r', key)
+    window.history.replaceState(null, '', u)
+  }
+  const setSub = (k: RegionKey) => { setSubState(k); remember(k || top) }
   const region = sub || top
   const v = aptView(bundle, region, birthYear, maxYear, DATA)
   if (!aptView(bundle, 'seoul', birthYear, maxYear) && !aptView(bundle, 'all', birthYear, maxYear)) return null
@@ -54,7 +70,7 @@ export function AptSection({ bundle, cards, birthYear, maxYear, salaryMan, reduc
         <h2>🏠 아파트값 그때 vs 지금</h2>
         <div className="apt-regions" role="tablist" aria-label="지역">
           {tops.map((r) => (
-            <button key={r.id} type="button" role="tab" aria-selected={top === r.id} className={top === r.id ? 'chip on' : 'chip'} onClick={() => { setTop(r.id); setSub('') }}>
+            <button key={r.id} type="button" role="tab" aria-selected={top === r.id} className={top === r.id ? 'chip on' : 'chip'} onClick={() => { setTopState(r.id); setSubState(''); remember(r.id) }}>
               {r.label}
             </button>
           ))}
