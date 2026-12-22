@@ -245,3 +245,10 @@
 .cmap-legend { display: flex; align-items: center; gap: 8px; max-width: 520px; margin: 8px auto 0; font-size: 12px; color: var(--quiet); }
 .cmap-legend i { flex: 1; height: 8px; border-radius: 4px; background: linear-gradient(90deg, rgb(30,40,110), rgb(120,90,230), rgb(255,110,160), rgb(255,214,102)); }
 @media (prefers-reduced-motion: reduce) { .cmap-area { transition: none; } }
+
+/* 바로가기 */
+.jump { position: sticky; top: 0; z-index: 5; display: flex; gap: 6px; overflow-x: auto; margin: 16px -4px 0; padding: 8px 4px; background: linear-gradient(var(--bg, #070a1a) 70%, transparent); scrollbar-width: none; }
+.jump::-webkit-scrollbar { display: none; }
+.jump .chip { flex: none; }
+.cards, .salary, .apt, .friend, .race { scroll-margin-top: 60px; }
+.cmap-area:focus-visible { outline: none; stroke: #ffd666; stroke-width: 3; }

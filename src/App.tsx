@@ -29,7 +29,7 @@ const MIN_YEAR = 1950
 
 function yearFromUrl(key = 'y'): number | null {
   const y = new URLSearchParams(window.location.search).get(key)
-  return y && /^\d{4}$/.test(y) ? Number(y) : null
+  return y && /^\d{1,6}$/.test(y) ? Number(y) : null
 }
 
 export default function App() {
@@ -135,6 +135,11 @@ export default function App() {
               </span>
             </p>
           )}
+          <nav className="jump" aria-label="바로가기">
+            {[['.cards', '🃏 카드'], ['.salary', '💸 월급'], ['.apt', '🏠 아파트'], ['.friend', '👫 친구'], ['.race', '🏁 순위']].map(([sel, label]) => (
+              <button key={sel} type="button" className="chip" onClick={() => document.querySelector(sel)?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' })}>{label}</button>
+            ))}
+          </nav>
           {quiz && <QuizBox key={year} quiz={quiz} reduced={reduced} />}
           <Timeline from={year!} year={play.year} progress={play.progress} done={play.done} onReplay={play.replay} />
           <button type="button" className="story-open" onClick={() => setStoryOpen(true)}>

@@ -61,6 +61,10 @@ export function CapitalMap({ data, selected, maxYear, reduced, onPick }: { data:
               className={`cmap-area${r ? ' has' : ''}${isSel ? ' sel' : ''}`}
               style={{ fill: v ? color((Math.log(v) - lo) / (hi - lo)) : '#1b2250' }}
               onClick={() => r && onPick(r.id)}
+              tabIndex={r ? 0 : undefined}
+              role={r ? 'button' : undefined}
+              aria-label={r ? `${s.name} ${v ? eok(v) : '자료 없음'}` : undefined}
+              onKeyDown={(e) => { if (r && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onPick(r.id) } }}
             >
               <title>{`${s.name} ${v ? eok(v) : '자료 없음'}`}</title>
             </path>
